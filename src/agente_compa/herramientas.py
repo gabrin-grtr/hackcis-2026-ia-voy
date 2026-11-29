@@ -79,6 +79,22 @@ class CajaHerramientas:
             "nota": "Borrador para aprobación del analista. No se envía automáticamente.",
         }
 
+    def proximos_vencimientos(self, dias: int = 1) -> dict[str, Any]:
+        """Contratos en alerta cuya cuota vence en los próximos días, contando desde la fecha de referencia."""
+        alertas = self.gestion[self.gestion["en_cupo_prioritario"]].copy()
+        fechas = pd.to_datetime(alertas["fecha_esperada"], errors="coerce")
+        if fechas.isna().all():
+            return {"error": "La cartera no tiene fechas de vencimiento."}
+        referencia = fechas.min() - pd.Timedelta(days=1)
+        hasta = referencia + pd.Timedelta(days=max(1, int(dias)))
+        elegidas = alertas[(fechas > referencia) & (fechas <= hasta)]
+        return {
+            "fecha_referencia": referencia.date().isoformat(),
+            "nota": "La fecha de referencia es el día anterior al primer vencimiento de la cartera cargada.",
+            "vencen_hasta": hasta.date().isoformat(),
+            "contratos": _limpio(elegidas, CAMPOS_FICHA[:11] + ["motivo_principal", "momento_contacto"]),
+        }
+
     def plan_prevencion(self) -> dict[str, Any]:
         """Medidas preventivas más frecuentes en la cola, con el hallazgo que las respalda."""
         catalogo = self.reglas["prevencion"]["medidas"]
@@ -163,6 +179,14 @@ DEFINICIONES = [
                 "semana": {"type": "integer"},
             },
             "required": ["codigo"],
+        },
+    },
+    {
+        "name": "proximos_vencimientos",
+        "description": "Contratos en alerta cuya cuota vence en los próximos días (por ejemplo, dias=1 para 'mañana'), con su riesgo, motivo y momento de contacto. Usa como 'hoy' la fecha de referencia que devuelve.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"dias": {"type": "integer", "description": "Cuántos días hacia adelante revisar (1 = mañana)."}},
         },
     },
     {

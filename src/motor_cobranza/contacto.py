@@ -35,4 +35,5 @@ def mensaje_conductor(fila: Mapping[str, Any], estado: str, reglas: Mapping[str,
         return ""
     fecha = pd.to_datetime(fila.get("fecha_esperada"), errors="coerce")
     texto_fecha = fecha.strftime("%d/%m") if not pd.isna(fecha) else "próximo vencimiento"
-    return plantilla.format(fecha=texto_fecha)
+    firma = fila.get("analista_asignado") or reglas.get("contacto", {}).get("firma_mensajes", "tu asesor de Millennium")
+    return plantilla.format(fecha=texto_fecha, firma=firma)

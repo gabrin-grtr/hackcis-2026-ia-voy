@@ -12,11 +12,7 @@ function Ojos({ estado }) {
       </g>
     )
   }
-  const parpadeo = {
-    animate: { scaleY: [1, 1, 0.1, 1] },
-    transition: { duration: 4.2, times: [0, 0.92, 0.95, 1], repeat: Infinity, ease: 'easeInOut' },
-    style: { transformBox: 'fill-box', transformOrigin: 'center' },
-  }
+  const parpadeo = {}
   if (estado === 'pensando') {
     return (
       <g fill="#EAF0FF">
@@ -56,7 +52,7 @@ function Boca({ estado }) {
   return <path d={trazos[estado]} stroke="#0E1B3D" strokeWidth="3.5" strokeLinecap="round" fill="none" />
 }
 
-export default function Mascota({ estado = 'tranquilo', tamano = 96, flotar = false, className = '' }) {
+export default function Mascota({ estado = 'tranquilo', tamano = 96, className = '' }) {
   return (
     <motion.svg
       viewBox="0 0 120 120"
@@ -65,8 +61,6 @@ export default function Mascota({ estado = 'tranquilo', tamano = 96, flotar = fa
       className={className}
       role="img"
       aria-label={`Compa, ${estado}`}
-      animate={flotar ? { y: [0, -4, 0] } : undefined}
-      transition={flotar ? { duration: 3.2, repeat: Infinity, ease: 'easeInOut' } : undefined}
     >
       <defs>
         <linearGradient id="casco" x1="0" y1="0" x2="0" y2="1">
@@ -82,12 +76,7 @@ export default function Mascota({ estado = 'tranquilo', tamano = 96, flotar = fa
 
       {/* antena de radar */}
       <line x1="60" y1="14" x2="60" y2="26" stroke="#0E1B3D" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="60" cy="11" r="5" fill="#3DD6B5" />
-      <motion.circle
-        cx="60" cy="11" r="5" fill="none" stroke="#3DD6B5" strokeWidth="2"
-        animate={{ r: [5, 13], opacity: [0.8, 0] }}
-        transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }}
-      />
+      <circle cx="60" cy="11" r="5" fill="#0B1FA0" />
 
       {/* casco */}
       <path d="M18 66 C18 38 36 22 60 22 C84 22 102 38 102 66 L102 84 C102 98 92 106 78 106 L42 106 C28 106 18 98 18 84 Z" fill="url(#casco)" stroke="#0E1B3D" strokeWidth="3" />

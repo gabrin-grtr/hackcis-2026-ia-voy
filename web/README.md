@@ -4,7 +4,8 @@ Radar preventivo de cobranzas para el equipo de Millennium. Muestra los contrato
 
 Tiene dos vistas:
 
-* **Panel de cobranzas:** el radar, la cola, la ficha, la prevención y el simulador de reglas.
+* **Panel de cobranzas:** el radar, la cola, la ficha, la prevención y el simulador de reglas. Al hacer clic en un punto del radar se abre el **perfil del vehículo**: kilómetros día a día de las últimas 4 semanas, historial semanal de riesgo y pagos, comparación con la flota y turnos de trabajo, sin ubicaciones ni rutas.
+* **Seguimiento de casos:** cada contrato pasa por pendiente, contactado, con acuerdo, sin respuesta y cerrado. El avance se ve en el encabezado, el radar y la cola, y la API lo guarda en `data/outputs/seguimiento.json` (nunca se sube al repositorio).
 * **Celular del conductor:** una simulación de cómo le llega Compa al conductor, con un audio que el navegador lee en voz alta y opciones de un toque (pagar a tiempo, pagar en 2 partes, mover la fecha, avisar que el vehículo está en taller, elegir día fijo de pago o hablar con una persona). Lo que el conductor elige vuelve al panel como solicitud pendiente de confirmación por un asesor.
 
 Hecha con React, Vite, Tailwind CSS y Motion. Se conecta a la API de `src/api/servidor.py`.
@@ -31,6 +32,8 @@ npm run dev
 Abre http://localhost:5173.
 
 Para mostrar los datos reales, usa el botón «Cargar salida del Bloque 1» o inicia la API con la variable `BLOQUE1_SALIDA` apuntando al CSV del Bloque 1 y `BLOQUE1_SEMANAS=45,46`.
+
+Los gráficos diarios del perfil usan `gps_diario.parquet` y `gps_microdinamica_diaria.parquet`, que deben estar en la misma carpeta que la salida del Bloque 1. Para leerlos hace falta `pyarrow` (`python -m pip install pyarrow`).
 
 ## Sin la API
 

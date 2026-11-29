@@ -33,7 +33,7 @@ export function porcentaje(valor) {
 export function Placa({ codigo, grande = false }) {
   return (
     <div
-      className={`inline-flex flex-col overflow-hidden rounded-md border-2 border-white/90 bg-white text-center shadow-[0_6px_24px_-8px_rgba(0,0,0,.6)] ${
+      className={`inline-flex flex-col overflow-hidden rounded-md border-2 border-white/90 bg-white text-center shadow-sm ${
         grande ? 'min-w-40' : 'min-w-24'
       }`}
     >
@@ -41,7 +41,7 @@ export function Placa({ codigo, grande = false }) {
         PERÚ
       </span>
       <span
-        className={`font-display font-extrabold tracking-wider text-[#0E1B3D] ${grande ? 'px-3 text-2xl' : 'px-2 text-sm'}`}
+        className={`font-sans font-bold tracking-wider text-[#070F3F] ${grande ? 'px-3 text-2xl' : 'px-2 text-sm'}`}
         style={{ fontStretch: '78%' }}
       >
         {codigo}

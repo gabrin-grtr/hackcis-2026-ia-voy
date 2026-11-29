@@ -13,7 +13,7 @@ function Control({ id, etiqueta, valor, min, max, paso, sufijo, onCambio, deshab
         id={id} type="range" min={min} max={max} step={paso} value={valor}
         disabled={deshabilitado}
         onChange={(e) => onCambio(Number(e.target.value))}
-        className="mt-2 w-full accent-[#FFD23F] disabled:opacity-40"
+        className="mt-2 w-full accent-[#0B1FA0] disabled:opacity-40"
       />
     </div>
   )
@@ -44,7 +44,7 @@ export default function Simulador({ enLinea, cupoVigente, onAplicado }) {
   }
 
   return (
-    <section aria-labelledby="titulo-sim" className="vidrio rounded-3xl p-6 lg:p-8">
+    <section aria-labelledby="titulo-sim" className="panel rounded-xl p-6 lg:p-8">
       <div className="grid gap-8 lg:grid-cols-[22rem_1fr]">
         <div>
           <h2 id="titulo-sim" className="font-display text-2xl font-semibold">Si cambia la regla</h2>
@@ -58,7 +58,7 @@ export default function Simulador({ enLinea, cupoVigente, onAplicado }) {
           </div>
           {!enLinea && <p className="mt-4 text-xs text-niebla">Con la API encendida se pueden simular también el tramo crítico y la batería.</p>}
           {enLinea && (
-            <button onClick={aplicar} className="mt-6 rounded-full bg-taxi px-5 py-2.5 font-semibold text-noche">
+            <button onClick={aplicar} className="mt-6 rounded bg-marca px-5 py-2.5 font-bold text-white">
               Aplicar a la cola
             </button>
           )}
@@ -78,9 +78,9 @@ export default function Simulador({ enLinea, cupoVigente, onAplicado }) {
                     <li key={g} className="grid grid-cols-[11rem_1fr_3.5rem] items-center gap-3 text-sm">
                       <span className="truncate text-niebla">{g}</span>
                       <span className="relative h-5">
-                        <span className="absolute inset-y-0 left-0 rounded-full bg-white/12" style={{ width: `${(antes / maximo) * 100}%` }} />
+                        <span className="absolute inset-y-0 left-0 rounded-full bg-gris-claro" style={{ width: `${(antes / maximo) * 100}%` }} />
                         <motion.span
-                          className="absolute inset-y-1 left-0 rounded-full bg-gradient-to-r from-azul to-turquesa"
+                          className="absolute inset-y-1 left-0 rounded-full bg-marca"
                           animate={{ width: `${(despues / maximo) * 100}%` }}
                           transition={{ type: 'spring', stiffness: 200, damping: 26 }}
                         />

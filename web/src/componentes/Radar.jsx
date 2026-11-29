@@ -1,9 +1,21 @@
 import { useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { CUADRANTES, COLOR_NIVEL, claveAlerta, cuadranteDe } from './comunes.jsx'
+import { CUADRANTES, claveAlerta, cuadranteDe } from './comunes.jsx'
 
 const C = 200
-const BARRIDA = 2.6
+const R = 186
+const ENTRADA = 2.4
+const VUELTA = 7
+
+// Colores pensados para leerse sobre el disco azul noche.
+export const COLOR_RADAR = {
+  'Crítico': '#FF6B5E',
+  Alto: '#FFB547',
+  Preventivo: '#3DDC97',
+  Moderado: '#9AA6C8',
+  Bajo: '#9AA6C8',
+}
+const CERRADO = '#7D88AD'
 
 // Ángulos en grados (0 = derecha, sentido horario porque el eje y crece hacia abajo).
 const SECTORES = {
@@ -12,6 +24,7 @@ const SECTORES = {
   leve: [90, 180],
   costando: [180, 270],
 }
+const TINTE = { crisis: '#FF6B5E', costando: '#FFB547', prioriza: '#85C8FF', leve: '#3DDC97' }
 
 function hash(texto) {
   let h = 2166136261
@@ -19,32 +32,40 @@ function hash(texto) {
   return (h >>> 0) / 4294967295
 }
 
-export default function Radar({ alertas, seleccion, onSeleccionar }) {
+function sector(desde, hasta, radio) {
+  const a = (desde * Math.PI) / 180
+  const b = (hasta * Math.PI) / 180
+  return `M ${C} ${C} L ${C + radio * Math.cos(a)} ${C + radio * Math.sin(a)} A ${radio} ${radio} 0 0 1 ${C + radio * Math.cos(b)} ${C + radio * Math.sin(b)} Z`
+}
+
+// El radio depende del puesto en la cola, no de la probabilidad exacta: así los contratos con
+// probabilidades parecidas no se amontonan y el más riesgoso queda en el centro.
+const radioDe = (fraccionPuesto) => 30 + Math.sqrt(fraccionPuesto) * (R - 44)
+
+export default function Radar({ alertas, seleccion, seguimiento = {}, onSeleccionar }) {
   const [encima, setEncima] = useState(null)
   const reducido = useReducedMotion()
 
-  const puntos = useMemo(() => {
-    if (!alertas.length) return []
-    // El radio depende del orden de riesgo y no de la probabilidad exacta: así los contratos
-    // con probabilidades parecidas no se amontonan y el más riesgoso sigue en el centro.
+  const { puntos, anillos } = useMemo(() => {
+    if (!alertas.length) return { puntos: [], anillos: [] }
     const orden = [...alertas].sort((a, b) => b.probabilidad_atraso - a.probabilidad_atraso)
     const puesto = new Map(orden.map((a, i) => [claveAlerta(a), i]))
     const total = Math.max(1, alertas.length - 1)
-    return alertas.map((a) => {
+    const lista = alertas.map((a) => {
       const [desde, hasta] = SECTORES[cuadranteDe(a)]
-      const grados = desde + 8 + hash(claveAlerta(a)) * (hasta - desde - 16)
-      const t = 1 - puesto.get(claveAlerta(a)) / total
-      const r = 34 + Math.sqrt(1 - t) * 146
+      const grados = desde + 9 + hash(claveAlerta(a)) * (hasta - desde - 18)
+      const i = puesto.get(claveAlerta(a))
+      const r = radioDe(i / total)
       const rad = (grados * Math.PI) / 180
       const desdeArriba = (((grados + 90) % 360) + 360) % 360
-      return {
-        alerta: a,
-        clave: claveAlerta(a),
-        x: C + r * Math.cos(rad),
-        y: C + r * Math.sin(rad),
-        retraso: (desdeArriba / 360) * BARRIDA,
-      }
+      return { alerta: a, clave: claveAlerta(a), puesto: i, x: C + r * Math.cos(rad), y: C + r * Math.sin(rad), retraso: (desdeArriba / 360) * ENTRADA }
     })
+    // Cada anillo se rotula con la probabilidad del contrato que cae en esa distancia.
+    const marcas = [0.12, 0.4, 0.75].map((f) => {
+      const i = Math.round(f * total)
+      return { r: radioDe(i / total), prob: Math.round(orden[i].probabilidad_atraso * 100) }
+    })
+    return { puntos: lista.sort((a, b) => b.puesto - a.puesto), anillos: marcas }
   }, [alertas])
 
   const conteo = useMemo(() => {
@@ -54,98 +75,143 @@ export default function Radar({ alertas, seleccion, onSeleccionar }) {
   }, [alertas])
 
   const etiqueta = (clave, posicion) => (
-    <div className={`absolute ${posicion} max-w-[8.5rem] text-left leading-tight sm:max-w-[11rem]`}>
-      <span className="font-display text-lg font-semibold text-tinta">
-        {conteo[clave]} <span className="font-sans text-sm font-medium text-tinta/90">{CUADRANTES[clave].titulo}</span>
-      </span>
-      <span className="block text-xs text-niebla">{CUADRANTES[clave].detalle}</span>
+    <div className={`absolute ${posicion} max-w-[8.5rem] leading-tight sm:max-w-[11rem]`}>
+      <span className="block font-display text-3xl font-bold text-white">{conteo[clave]}</span>
+      <span className="block text-sm font-semibold text-white">{CUADRANTES[clave].titulo}</span>
+      <span className="block text-xs text-white/60">{CUADRANTES[clave].detalle}</span>
     </div>
   )
 
+  const ticks = Array.from({ length: 72 }, (_, i) => i * 5)
+
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[34rem]">
+    <div className="relative mx-auto aspect-square w-full max-w-[33rem]">
       {etiqueta('costando', 'left-0 top-0')}
       {etiqueta('crisis', 'right-0 top-0 text-right')}
       {etiqueta('leve', 'bottom-0 left-0')}
       {etiqueta('prioriza', 'bottom-0 right-0 text-right')}
 
-      <svg viewBox="0 0 400 400" className="absolute inset-[8%] h-[84%] w-[84%] overflow-visible" role="img"
+      <svg viewBox="0 0 400 400" className="absolute inset-[9%] h-[82%] w-[82%] overflow-visible" role="img"
         aria-label="Radar de riesgo: mientras más cerca del centro, mayor probabilidad de atraso">
         <defs>
-          <radialGradient id="fondoRadar">
-            <stop offset="0%" stopColor="rgba(76,125,255,.28)" />
-            <stop offset="70%" stopColor="rgba(76,125,255,.06)" />
-            <stop offset="100%" stopColor="rgba(76,125,255,0)" />
+          <radialGradient id="disco" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#1A3BC4" />
+            <stop offset="55%" stopColor="#0E2290" />
+            <stop offset="100%" stopColor="#071356" />
           </radialGradient>
           <linearGradient id="haz" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="rgba(61,214,181,0)" />
-            <stop offset="100%" stopColor="rgba(61,214,181,.45)" />
+            <stop offset="0%" stopColor="#85C8FF" stopOpacity="0" />
+            <stop offset="100%" stopColor="#85C8FF" stopOpacity=".38" />
           </linearGradient>
+          <clipPath id="recorte"><circle cx={C} cy={C} r={R} /></clipPath>
         </defs>
 
-        <circle cx={C} cy={C} r={190} fill="url(#fondoRadar)" />
-        {[60, 120, 180].map((r) => (
-          <circle key={r} cx={C} cy={C} r={r} fill="none" stroke="rgba(234,240,255,.12)" strokeDasharray={r === 180 ? '0' : '3 5'} />
+        {/* Disco y sectores */}
+        <circle cx={C} cy={C} r={R + 8} fill="none" stroke="#85C8FF" strokeOpacity=".18" strokeWidth="1" />
+        <circle cx={C} cy={C} r={R} fill="url(#disco)" />
+        {Object.entries(SECTORES).map(([clave, [desde, hasta]]) => (
+          <path key={clave} d={sector(desde, hasta, R)} fill={TINTE[clave]} opacity={clave === 'crisis' ? 0.12 : 0.05} />
         ))}
-        <line x1={C} y1={10} x2={C} y2={390} stroke="rgba(234,240,255,.14)" />
-        <line x1={10} y1={C} x2={390} y2={C} stroke="rgba(234,240,255,.14)" />
-        <text x={C + 6} y={C - 186} className="fill-niebla text-[9px]">menos riesgo</text>
-        <circle cx={C} cy={C} r="3" fill="#FF6B6B" />
-        <text x={C + 6} y={C + 14} className="fill-coral text-[9px]">más riesgo</text>
 
+        {/* Marcas del borde, como un radar de verdad */}
+        {ticks.map((g) => {
+          const a = (g * Math.PI) / 180
+          const largo = g % 30 === 0 ? 9 : 4
+          return (
+            <line key={g} x1={C + R * Math.cos(a)} y1={C + R * Math.sin(a)} x2={C + (R - largo) * Math.cos(a)} y2={C + (R - largo) * Math.sin(a)}
+              stroke="#BFD9FF" strokeOpacity={g % 30 === 0 ? 0.55 : 0.25} />
+          )
+        })}
+
+        {/* Anillos rotulados con el riesgo que representan */}
+        {anillos.map((a) => (
+          <g key={a.r}>
+            <circle cx={C} cy={C} r={a.r} fill="none" stroke="#BFD9FF" strokeOpacity=".28" strokeDasharray="2 4" />
+            <rect x={C - a.r - 15} y={C - 7.5} width="30" height="15" rx="3" fill="#071356" />
+            <text x={C - a.r} y={C + 3.5} textAnchor="middle" className="fill-[#BFD9FF] text-[9.5px] font-semibold">{a.prob} %</text>
+          </g>
+        ))}
+        <line x1={C} y1={C - R} x2={C} y2={C + R} stroke="#BFD9FF" strokeOpacity=".22" />
+        <line x1={C - R} y1={C} x2={C + R} y2={C} stroke="#BFD9FF" strokeOpacity=".22" />
+
+        {/* Barrido: una vuelta de entrada y luego un giro lento */}
         {!reducido && (
-          <g opacity="1">
-            <animateTransform attributeName="transform" type="rotate" from={`-90 ${C} ${C}`} to={`270 ${C} ${C}`} dur={`${BARRIDA}s`} fill="freeze" />
-            <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.88;1" dur={`${BARRIDA}s`} fill="freeze" />
-            <path d={`M ${C} ${C} L ${C + 190} ${C} A 190 190 0 0 0 ${C + 190 * Math.cos(-0.55)} ${C + 190 * Math.sin(-0.55)} Z`} fill="url(#haz)" />
-            <line x1={C} y1={C} x2={C + 190} y2={C} stroke="#3DD6B5" strokeWidth="1.5" />
+          <g clipPath="url(#recorte)" pointerEvents="none">
+            <g>
+              <animateTransform attributeName="transform" type="rotate" from={`-90 ${C} ${C}`} to={`270 ${C} ${C}`} dur={`${VUELTA}s`} repeatCount="indefinite" />
+              <path d={`M ${C} ${C} L ${C + R} ${C} A ${R} ${R} 0 0 0 ${C + R * Math.cos(-0.7)} ${C + R * Math.sin(-0.7)} Z`} fill="url(#haz)" />
+              <line x1={C} y1={C} x2={C + R} y2={C} stroke="#BFE2FF" strokeWidth="1.6" strokeOpacity=".9" />
+            </g>
           </g>
         )}
 
+        {/* Centro */}
+        <circle cx={C} cy={C} r="4" fill="#FF6B5E" />
+        <circle cx={C} cy={C} r="9" fill="none" stroke="#FF6B5E" strokeOpacity=".5" />
+
         {puntos.map((p) => {
           const activo = seleccion === p.clave
-          const color = COLOR_NIVEL[p.alerta.nivel_riesgo]
+          const estadoCaso = seguimiento[p.clave]?.estado ?? 'pendiente'
+          const cerrado = estadoCaso === 'cerrado'
+          const color = cerrado ? CERRADO : COLOR_RADAR[p.alerta.nivel_riesgo] ?? CERRADO
           const alDia = String(p.alerta.carril_cliente).toLowerCase().startsWith('al d')
+          const tamano = p.alerta.nivel_riesgo === 'Crítico' ? 7 : 6
+          const rotular = p.puesto < 3 && !cerrado
           return (
             <motion.g
               key={p.clave}
-              initial={{ opacity: 0, scale: 0.2 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: reducido ? 0 : p.retraso, duration: 0.35 }}
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: cerrado ? 0.55 : 1, scale: 1 }}
+              transition={{ delay: reducido ? 0 : p.retraso, duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
               style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-              className="cursor-pointer"
+              className="group cursor-pointer outline-none"
               onClick={() => onSeleccionar(p.clave)}
               onMouseEnter={() => setEncima(p)}
               onMouseLeave={() => setEncima(null)}
+              onFocus={() => setEncima(p)}
+              onBlur={() => setEncima(null)}
               tabIndex={0}
               role="button"
-              aria-label={`${p.alerta.codigo_unidad}, riesgo ${Math.round(p.alerta.probabilidad_atraso * 100)} %`}
+              aria-label={`${p.alerta.codigo_unidad}, riesgo ${Math.round(p.alerta.probabilidad_atraso * 100)} %, ${estadoCaso}. Abrir perfil`}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSeleccionar(p.clave)}
             >
-              <circle cx={p.x} cy={p.y} r={12} fill="transparent" />
-              {activo && (
-                <motion.circle
-                  cx={p.x} cy={p.y} r={7} fill="none" stroke={color} strokeWidth="1.5"
-                  initial={{ r: 7, opacity: 0.9 }}
-                  animate={{ r: 16, opacity: 0 }}
-                  transition={{ duration: 1.4, repeat: Infinity }}
-                />
+              <circle cx={p.x} cy={p.y} r={14} fill="transparent" />
+              {activo && !reducido && (
+                <circle cx={p.x} cy={p.y} r={tamano} fill="none" stroke={color} strokeWidth="2">
+                  <animate attributeName="r" values={`${tamano};${tamano + 14}`} dur="1.6s" repeatCount="indefinite" />
+                  <animate attributeName="stroke-opacity" values="0.9;0" dur="1.6s" repeatCount="indefinite" />
+                </circle>
               )}
+              {activo && <circle cx={p.x} cy={p.y} r={tamano + 5} fill="none" stroke="#FFFFFF" strokeWidth="1.5" />}
               <circle
-                cx={p.x} cy={p.y} r={activo ? 7 : 5}
-                fill={alDia ? 'transparent' : color}
-                stroke={color} strokeWidth={alDia ? 2 : 0}
-                style={{ filter: `drop-shadow(0 0 6px ${color})` }}
+                cx={p.x} cy={p.y} r={tamano}
+                fill={alDia ? '#0B1C7A' : color}
+                stroke={alDia ? color : '#FFFFFF'}
+                strokeWidth={alDia ? 2.5 : 1.5}
+                className="transition-transform duration-150 group-hover:scale-125 group-focus-visible:scale-125"
+                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
               />
+              {(estadoCaso === 'contactado' || estadoCaso === 'acuerdo') && (
+                <circle cx={p.x} cy={p.y} r={tamano + 4} fill="none" stroke={estadoCaso === 'acuerdo' ? '#3DDC97' : '#85C8FF'} strokeWidth="1.8" strokeDasharray={estadoCaso === 'contactado' ? '3 2' : '0'} />
+              )}
+              {cerrado && <path d={`M ${p.x - 3} ${p.y} l 2 2.5 l 4 -5`} stroke="#FFFFFF" strokeWidth="1.6" fill="none" strokeLinecap="round" />}
+              {rotular && (
+                <text x={p.x + tamano + 5} y={p.y + 3.5} className="fill-white text-[10px] font-bold" style={{ paintOrder: 'stroke', stroke: '#071356', strokeWidth: 3 }}>
+                  {p.alerta.codigo_unidad}
+                </text>
+              )}
             </motion.g>
           )
         })}
 
         {encima && (
           <g pointerEvents="none">
-            <rect x={encima.x + 10} y={encima.y - 26} width="92" height="22" rx="6" fill="rgba(14,27,61,.92)" stroke="rgba(234,240,255,.2)" />
-            <text x={encima.x + 18} y={encima.y - 11} className="fill-tinta text-[11px] font-semibold">
-              {encima.alerta.codigo_unidad} {Math.round(encima.alerta.probabilidad_atraso * 100)}%
+            <rect x={Math.min(encima.x + 12, 300)} y={encima.y - 40} width="104" height="34" rx="6" fill="#FFFFFF" />
+            <text x={Math.min(encima.x + 12, 300) + 9} y={encima.y - 26} className="fill-[#070F3F] text-[11px] font-bold">
+              {encima.alerta.codigo_unidad}  {Math.round(encima.alerta.probabilidad_atraso * 100)} %
+            </text>
+            <text x={Math.min(encima.x + 12, 300) + 9} y={encima.y - 13} className="fill-[#4E5672] text-[9px]">
+              {encima.alerta.nivel_riesgo}, puesto {encima.puesto + 1}
             </text>
           </g>
         )}
