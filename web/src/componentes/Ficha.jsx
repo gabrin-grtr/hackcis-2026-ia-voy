@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { CUADRANTES, Nivel, Placa, claveAlerta, cuadranteDe, porcentaje } from './comunes.jsx'
 import Mascota, { estadoPorCuadrante } from './Mascota.jsx'
+import ControlSeguimiento from './Seguimiento.jsx'
 
 const CONSEJO = {
   crisis: 'Este caso es urgente: no puede trabajar igual y ya venía atrasándose. Hablemos hoy.',
@@ -44,7 +45,7 @@ function Dato({ titulo, children }) {
   )
 }
 
-export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelular }) {
+export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelular, caso, onCambiarSeguimiento, onVerPerfil }) {
   const [mensaje, setMensaje] = useState('')
   useEffect(() => { setMensaje(aprobado ?? alerta?.mensaje_conductor ?? '') }, [alerta, aprobado])
 
@@ -78,6 +79,9 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
           </div>
           <Nivel nivel={alerta.nivel_riesgo} />
         </header>
+        <button onClick={onVerPerfil} className="mt-4 w-full rounded-2xl bg-white/6 px-4 py-2.5 text-left text-sm font-semibold ring-1 ring-white/15 transition-colors hover:bg-white/10">
+          Ver perfil completo: actividad, historial y comparación con la flota
+        </button>
 
         <div className="mt-5 flex items-center gap-3 rounded-2xl bg-white/5 p-3 ring-1 ring-white/10">
           <Mascota estado={aprobado ? 'feliz' : estadoPorCuadrante(cuadranteDe(alerta))} tamano={52} className="shrink-0" />
@@ -162,6 +166,10 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
             <p className="mt-1 text-xs text-niebla">Pendiente de confirmación por un asesor.</p>
           </motion.div>
         )}
+
+        <div className="mt-6">
+          <ControlSeguimiento caso={caso} onCambiar={onCambiarSeguimiento} />
+        </div>
 
         {alerta.mensaje_conductor && (
           <button onClick={onVerCelular} className="mt-4 block text-sm font-semibold text-tinta underline decoration-taxi decoration-2 underline-offset-4 hover:text-taxi">

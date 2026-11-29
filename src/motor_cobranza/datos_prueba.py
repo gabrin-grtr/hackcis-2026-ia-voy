@@ -5,6 +5,8 @@ Sirve para desarrollar y probar el Bloque 2 sin tocar los datos reales. No repre
 
 from __future__ import annotations
 
+import zlib
+
 import numpy as np
 import pandas as pd
 
@@ -20,13 +22,16 @@ def generar(n_contratos: int = 120, semanas: tuple[int, ...] = (45, 46), semilla
             con_mora = rng.random() < 0.35
             turno = rng.dirichlet([3, 2, 1])
             km_mes = rng.uniform(900, 4200)
+            prob = float(np.clip(rng.beta(2, 6) + (0.3 if con_mora else 0), 0, 1))
             filas.append({
                 "codigo_cliente": f"CLI{i:04d}",
                 "codigo_unidad": f"UNI{i:04d}",
                 "num_cuota": 10 + semana - semanas[0],
                 "fecha_esperada": (lunes + pd.Timedelta(days=int(rng.integers(0, 7)))).date().isoformat(),
                 "semana_iso": semana,
-                "mod_prob_final_bloque1": float(np.clip(rng.beta(2, 6) + (0.3 if con_mora else 0), 0, 1)),
+                "mod_prob_final_bloque1": prob,
+                "atraso_7d_o_mas": int(rng.random() < prob),
+                "target_observable": True,
                 "carril_cliente": "Con mora previa" if con_mora else "Al dia",
                 "impaga_al_momento_prev": int(con_mora and rng.random() < 0.5),
                 "leasing_tasa_incumplimiento_previo": float(rng.uniform(0.1, 0.6)) if con_mora else 0.0,
@@ -54,3 +59,26 @@ def generar(n_contratos: int = 120, semanas: tuple[int, ...] = (45, 46), semilla
                 **{f"h4_km_{d}_28d": float(km_mes / 28 * rng.uniform(0.5, 1.5)) for d in ("lun", "mar", "mie", "jue", "vie", "sab", "dom")},
             })
     return pd.DataFrame(filas)
+
+
+def serie_gps_demo(unidad: str, hasta: pd.Timestamp, ritmo: float | None, dias: int = 28) -> list[dict]:
+    """Serie diaria sintética y coherente con el ritmo del vehículo, para el modo demostración."""
+    rng = np.random.default_rng(zlib.crc32(unidad.encode()))
+    base = rng.uniform(70, 160)
+    caida = 1.0 if ritmo is None else float(np.clip(ritmo, 0.3, 1.5))
+    filas = []
+    for i in range(dias, 0, -1):
+        dia = hasta - pd.Timedelta(days=i)
+        factor = caida if i <= 7 else 1.0
+        sin_senal = rng.random() < 0.04
+        km = None if sin_senal else float(max(0, rng.normal(base * factor, base * 0.25)))
+        filas.append({
+            "dia": dia.date().isoformat(),
+            "sin_senal": sin_senal,
+            "km": km,
+            "viajes": None if sin_senal else float(max(0, round((km or 0) / rng.uniform(7, 11)))),
+            "horas": None if sin_senal else float(max(0, (km or 0) / rng.uniform(14, 20))),
+            "primer_viaje": None if sin_senal else float(rng.normal(6.5, 1.2)),
+            "bateria": float(rng.normal(12.1, 0.5)),
+        })
+    return filas

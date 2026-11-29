@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { animate, motion, useMotionValue, useTransform } from 'motion/react'
-import { obtenerCartera, subirArchivo } from './api.js'
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react'
+import { obtenerCartera, registrarSeguimiento, subirArchivo } from './api.js'
 import { claveAlerta, cuadranteDe } from './componentes/comunes.jsx'
 import Radar from './componentes/Radar.jsx'
 import Cola from './componentes/Cola.jsx'
@@ -10,6 +10,8 @@ import Simulador from './componentes/Simulador.jsx'
 import Mascota from './componentes/Mascota.jsx'
 import Prevencion from './componentes/Prevencion.jsx'
 import CelularConductor from './componentes/CelularConductor.jsx'
+import PerfilVehiculo from './componentes/PerfilVehiculo.jsx'
+import { ESTADOS_CASO } from './componentes/Seguimiento.jsx'
 
 function Marca() {
   return (
@@ -36,14 +38,27 @@ function Contador({ valor }) {
   return <motion.span>{redondeado}</motion.span>
 }
 
-function Avance({ aprobados, total }) {
-  const fraccion = total ? aprobados / total : 0
+function ResumenSeguimiento({ alertas, seguimiento }) {
+  const conteo = { pendiente: 0, contactado: 0, acuerdo: 0, sin_respuesta: 0, cerrado: 0 }
+  alertas.forEach((a) => { conteo[seguimiento[claveAlerta(a)]?.estado ?? 'pendiente'] += 1 })
+  const gestionados = alertas.length - conteo.pendiente
   return (
-    <div className="hidden items-center gap-3 text-sm text-niebla md:flex" aria-label={`${aprobados} de ${total} mensajes aprobados`}>
-      <span><b className="font-display text-tinta">{aprobados}</b> de {total} mensajes aprobados</span>
-      <span className="h-1.5 w-28 overflow-hidden rounded-full bg-white/10">
-        <motion.span className="block h-full rounded-full bg-gradient-to-r from-turquesa to-taxi" animate={{ width: `${fraccion * 100}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
-      </span>
+    <div className="hidden items-center gap-4 lg:flex" aria-label="Avance de la gestión de la semana">
+      <div className="text-sm text-niebla">
+        <b className="font-display text-tinta">{gestionados}</b> de {alertas.length} gestionados
+        <span className="mt-1 block h-1.5 w-36 overflow-hidden rounded-full bg-white/10">
+          <motion.span className="block h-full rounded-full bg-gradient-to-r from-turquesa to-taxi" animate={{ width: `${alertas.length ? (gestionados / alertas.length) * 100 : 0}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
+        </span>
+      </div>
+      <ul className="flex gap-3 text-xs">
+        {['contactado', 'acuerdo', 'sin_respuesta', 'cerrado'].map((e) => (
+          <li key={e} className="flex items-center gap-1.5 text-niebla">
+            <span className="size-2 rounded-full" style={{ background: ESTADOS_CASO[e].color }} />
+            <motion.b key={conteo[e]} initial={{ scale: 1.4 }} animate={{ scale: 1 }} className="font-display text-sm text-tinta">{conteo[e]}</motion.b>
+            {ESTADOS_CASO[e].nombre.toLowerCase()}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -57,6 +72,16 @@ export default function App() {
   const [chatAbierto, setChatAbierto] = useState(false)
   const [vista, setVista] = useState('panel')
   const [acuerdos, setAcuerdos] = useState({})
+  const [seguimiento, setSeguimiento] = useState({})
+  const [perfilDe, setPerfilDe] = useState(null)
+
+  function cambiarSeguimiento(clave, estado, nota = '') {
+    setSeguimiento((actual) => {
+      const caso = actual[clave] ?? { estado: 'pendiente', eventos: [] }
+      return { ...actual, [clave]: { estado, eventos: [...caso.eventos, { estado, nota, fecha: new Date().toISOString() }] } }
+    })
+    registrarSeguimiento({ clave, estado, nota }, datos?.enLinea).then((casos) => casos && setSeguimiento(casos)).catch(() => {})
+  }
 
   function registrarAcuerdo(clave, texto) {
     setAcuerdos((a) => {
@@ -65,6 +90,7 @@ export default function App() {
       else delete nuevo[clave]
       return nuevo
     })
+    if (texto) cambiarSeguimiento(clave, 'acuerdo', `Respuesta del conductor: ${texto}`)
   }
 
   function verEnCelular(clave) {
@@ -77,6 +103,7 @@ export default function App() {
   const recargar = useCallback(async () => {
     const d = await obtenerCartera()
     setDatos(d)
+    setSeguimiento(d.seguimiento ?? {})
     setSeleccion((s) => s ?? (d.alertas[0] ? claveAlerta(d.alertas[0]) : null))
   }, [])
 
@@ -121,8 +148,7 @@ export default function App() {
   }
 
   const total = datos.resumen.alertas_en_cupo
-  const conMensaje = alertas.filter((a) => a.mensaje_conductor).length
-  const primero = alertas[0]
+  const primero = alertas.find((a) => (seguimiento[claveAlerta(a)]?.estado ?? 'pendiente') === 'pendiente')
 
   return (
     <>
@@ -130,7 +156,7 @@ export default function App() {
       <div className="mx-auto max-w-7xl px-4 pb-32 sm:px-6 lg:px-8">
         <header className="flex flex-wrap items-center justify-between gap-4 py-6">
           <Marca />
-          <Avance aprobados={Object.keys(aprobados).length} total={conMensaje} />
+          <ResumenSeguimiento alertas={alertas} seguimiento={seguimiento} />
           <div className="flex items-center gap-3 text-sm">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/6 px-3 py-1.5 text-niebla ring-1 ring-white/10">
               <span className={`size-2 rounded-full ${datos.enLinea ? 'bg-turquesa' : 'bg-ambar'}`} />
@@ -215,16 +241,22 @@ export default function App() {
               </motion.div>
             )}
           </div>
-          <Radar alertas={alertas} seleccion={seleccion} onSeleccionar={seleccionar} />
+          <Radar alertas={alertas} seleccion={seleccion} seguimiento={seguimiento} onSeleccionar={(clave) => { setSeleccion(clave); setPerfilDe(clave) }} />
         </section>
 
         <section className="grid gap-8 py-8 lg:grid-cols-[1.05fr_1fr]">
-          <Cola alertas={alertas} seleccion={seleccion} onSeleccionar={seleccionar} aprobados={aprobados} acuerdos={acuerdos} filtro={filtro} onFiltro={setFiltro} />
+          <Cola alertas={alertas} seleccion={seleccion} onSeleccionar={seleccionar} aprobados={aprobados} acuerdos={acuerdos} seguimiento={seguimiento} filtro={filtro} onFiltro={setFiltro} />
           <div id="ficha" className="lg:sticky lg:top-6 lg:self-start">
             <Ficha
               alerta={alerta}
               aprobado={alerta ? aprobados[claveAlerta(alerta)] : undefined}
-              onAprobar={(texto) => setAprobados((a) => ({ ...a, [claveAlerta(alerta)]: texto }))}
+              onAprobar={(texto) => {
+                setAprobados((a) => ({ ...a, [claveAlerta(alerta)]: texto }))
+                cambiarSeguimiento(claveAlerta(alerta), 'contactado', 'Mensaje de WhatsApp aprobado y enviado')
+              }}
+              caso={alerta ? seguimiento[claveAlerta(alerta)] : undefined}
+              onCambiarSeguimiento={(estado, nota) => cambiarSeguimiento(claveAlerta(alerta), estado, nota)}
+              onVerPerfil={() => setPerfilDe(claveAlerta(alerta))}
               acuerdo={alerta ? acuerdos[claveAlerta(alerta)] : undefined}
               onVerCelular={() => verEnCelular(claveAlerta(alerta))}
             />
@@ -257,6 +289,18 @@ export default function App() {
         <span className="grid size-10 place-items-center rounded-full bg-noche"><Mascota estado={chatAbierto ? 'feliz' : 'tranquilo'} tamano={34} /></span>
         {chatAbierto ? 'Cerrar a Compa' : 'Pregúntale a Compa'}
       </motion.button>
+      <AnimatePresence>
+        {perfilDe && alertas.find((a) => claveAlerta(a) === perfilDe) && (
+          <PerfilVehiculo
+            key={perfilDe}
+            alerta={alertas.find((a) => claveAlerta(a) === perfilDe)}
+            enLinea={datos.enLinea}
+            caso={seguimiento[perfilDe]}
+            onCambiarSeguimiento={(estado, nota) => cambiarSeguimiento(perfilDe, estado, nota)}
+            onCerrar={() => setPerfilDe(null)}
+          />
+        )}
+      </AnimatePresence>
       <ChatCompa abierto={chatAbierto} onCerrar={() => setChatAbierto(false)} enLinea={datos.enLinea} />
     </>
   )

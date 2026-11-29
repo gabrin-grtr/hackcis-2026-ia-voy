@@ -19,7 +19,7 @@ function hash(texto) {
   return (h >>> 0) / 4294967295
 }
 
-export default function Radar({ alertas, seleccion, onSeleccionar }) {
+export default function Radar({ alertas, seleccion, seguimiento = {}, onSeleccionar }) {
   const [encima, setEncima] = useState(null)
   const reducido = useReducedMotion()
 
@@ -104,13 +104,15 @@ export default function Radar({ alertas, seleccion, onSeleccionar }) {
 
         {puntos.map((p) => {
           const activo = seleccion === p.clave
-          const color = COLOR_NIVEL[p.alerta.nivel_riesgo]
+          const estadoCaso = seguimiento[p.clave]?.estado ?? 'pendiente'
+          const cerrado = estadoCaso === 'cerrado'
+          const color = cerrado ? 'rgba(234,240,255,.35)' : COLOR_NIVEL[p.alerta.nivel_riesgo]
           const alDia = String(p.alerta.carril_cliente).toLowerCase().startsWith('al d')
           return (
             <motion.g
               key={p.clave}
               initial={{ opacity: 0, scale: 0.2 }}
-              animate={{ opacity: 1, scale: 1 }}
+              animate={{ opacity: cerrado ? 0.45 : 1, scale: 1 }}
               transition={{ delay: reducido ? 0 : p.retraso, duration: 0.35 }}
               style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
               className="cursor-pointer"
@@ -119,7 +121,7 @@ export default function Radar({ alertas, seleccion, onSeleccionar }) {
               onMouseLeave={() => setEncima(null)}
               tabIndex={0}
               role="button"
-              aria-label={`${p.alerta.codigo_unidad}, riesgo ${Math.round(p.alerta.probabilidad_atraso * 100)} %`}
+              aria-label={`${p.alerta.codigo_unidad}, riesgo ${Math.round(p.alerta.probabilidad_atraso * 100)} %, ${estadoCaso}. Abrir perfil`}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSeleccionar(p.clave)}
             >
               <circle cx={p.x} cy={p.y} r={12} fill="transparent" />
@@ -135,8 +137,12 @@ export default function Radar({ alertas, seleccion, onSeleccionar }) {
                 cx={p.x} cy={p.y} r={activo ? 7 : 5}
                 fill={alDia ? 'transparent' : color}
                 stroke={color} strokeWidth={alDia ? 2 : 0}
-                style={{ filter: `drop-shadow(0 0 6px ${color})` }}
+                style={{ filter: cerrado ? 'none' : `drop-shadow(0 0 6px ${color})` }}
               />
+              {(estadoCaso === 'contactado' || estadoCaso === 'acuerdo') && (
+                <circle cx={p.x} cy={p.y} r={9} fill="none" stroke={estadoCaso === 'acuerdo' ? '#FFD23F' : '#4C7DFF'} strokeWidth="1.5" />
+              )}
+              {cerrado && <path d={`M ${p.x - 3} ${p.y} l 2 2.5 l 4 -5`} stroke="#0E1B3D" strokeWidth="1.6" fill="none" strokeLinecap="round" />}
             </motion.g>
           )
         })}

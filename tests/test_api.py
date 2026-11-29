@@ -24,3 +24,28 @@ def test_chat_responde_en_modo_local(monkeypatch):
     monkeypatch.setattr("src.api.servidor.estado.agente._cliente", None)
     r = cliente.post("/api/chat", json={"texto": "resumen"}).json()
     assert "contratos para gestionar" in r["respuesta"]
+
+
+def test_perfil_de_una_unidad_en_alerta():
+    unidad = cliente.get("/api/cartera").json()["alertas"][0]["codigo_unidad"]
+    perfil = cliente.get(f"/api/perfil/{unidad}").json()
+    assert len(perfil["serie_diaria"]) == 28
+    assert perfil["historial"][-1]["atraso"] is None  # la semana en gestión no muestra su resultado
+    assert perfil["comparacion"] and 0 <= perfil["comparacion"][0]["peor_que"] <= 1
+    assert not any("zona" in clave or "macrozona" in clave for clave in perfil)
+
+
+def test_perfil_inexistente():
+    assert cliente.get("/api/perfil/NO-EXISTE").status_code == 404
+
+
+def test_seguimiento_registra_y_valida(tmp_path, monkeypatch):
+    from src.api.seguimiento import Seguimiento
+    monkeypatch.setattr("src.api.servidor.estado.seguimiento", Seguimiento(tmp_path / "seg.json"))
+    casos = cliente.post("/api/seguimiento", json={"clave": "UNI1-10-46", "estado": "contactado", "nota": "Llamada"}).json()
+    assert casos["UNI1-10-46"]["estado"] == "contactado"
+    casos = cliente.post("/api/seguimiento", json={"clave": "UNI1-10-46", "estado": "cerrado"}).json()
+    assert [e["estado"] for e in casos["UNI1-10-46"]["eventos"]] == ["contactado", "cerrado"]
+    assert (tmp_path / "seg.json").exists()
+    assert cliente.post("/api/seguimiento", json={"clave": "x", "estado": "inventado"}).status_code == 400
+    assert cliente.get("/api/cartera").json()["seguimiento"]["UNI1-10-46"]["estado"] == "cerrado"

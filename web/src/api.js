@@ -57,3 +57,24 @@ export async function simular({ cupo, critico, bateriaDias, aplicar = false }, e
   const clave = String(Math.round(cupo * 100))
   return { actual: datos.resumen, simulado: datos.simulaciones_cupo[clave] ?? datos.resumen, aplicado: false }
 }
+
+export async function obtenerPerfil(unidad, enLinea) {
+  if (enLinea) return pedir(`/api/perfil/${encodeURIComponent(unidad)}`)
+  const datos = await cargarDemo()
+  const perfil = datos.perfiles?.[unidad]
+  if (!perfil) throw new Error('No hay perfil de esta unidad en los datos de demostración.')
+  return perfil
+}
+
+export async function registrarSeguimiento({ clave, estado, nota = '' }, enLinea) {
+  if (!enLinea) return null
+  return pedir('/api/seguimiento', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clave, estado, nota }),
+  })
+}
+
+export async function reiniciarSeguimiento(enLinea) {
+  if (enLinea) await pedir('/api/seguimiento', { method: 'DELETE' })
+}

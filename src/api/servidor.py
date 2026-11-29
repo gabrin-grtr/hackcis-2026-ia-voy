@@ -23,6 +23,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from src.agente_compa.agente import AgenteCompa
+from src.api.perfil import FuenteGps, FuenteGpsDemo, construir_perfil
+from src.api.seguimiento import ESTADOS, Seguimiento
 from src.agente_compa.herramientas import CajaHerramientas
 from src.motor_cobranza.configuracion import cargar_reglas
 from src.motor_cobranza.datos_prueba import generar
@@ -39,23 +41,31 @@ app.add_middleware(
 )
 
 
-def _leer_entrada() -> tuple[pd.DataFrame, str]:
+def _leer_entrada() -> tuple[pd.DataFrame, pd.DataFrame, str, Path | None]:
+    """Devuelve la entrada filtrada por semanas, la entrada completa, el origen y la carpeta de los datos."""
     ruta = os.getenv("BLOQUE1_SALIDA")
     if ruta and Path(ruta).exists():
-        df = pd.read_parquet(ruta) if ruta.endswith(".parquet") else pd.read_csv(ruta)
-        origen = Path(ruta).name
+        completa = pd.read_parquet(ruta) if ruta.endswith(".parquet") else pd.read_csv(ruta)
+        origen, carpeta = Path(ruta).name, Path(ruta).parent
     else:
-        df, origen = generar(), "datos de demostración"
+        completa, origen, carpeta = generar(n_contratos=200, semanas=(44, 45, 46)), "datos de demostración", None
+    df = completa
     semanas = os.getenv("BLOQUE1_SEMANAS")
     if semanas and "semana_iso" in df.columns:
         df = df[df["semana_iso"].isin([int(s) for s in semanas.split(",")])]
-    return df, origen
+    elif carpeta is None and "semana_iso" in df.columns:
+        df = df[df["semana_iso"] == df["semana_iso"].max()]
+    return df, completa, origen, carpeta
 
 
 class Estado:
     def __init__(self) -> None:
         self.reglas = cargar_reglas()
-        entrada, self.origen = _leer_entrada()
+        entrada, self.completa, self.origen, carpeta = _leer_entrada()
+        demo = carpeta is None
+        self.gps = FuenteGpsDemo(self.completa) if demo else FuenteGps(carpeta)
+        ruta = os.getenv("COMPA_SEGUIMIENTO") or ("data/outputs/seguimiento_demo.json" if demo else "data/outputs/seguimiento.json")
+        self.seguimiento = Seguimiento(Path(ruta))
         self.cargar(entrada)
 
     def cargar(self, entrada: pd.DataFrame) -> None:
@@ -72,9 +82,10 @@ def _registros(df: pd.DataFrame) -> list[dict[str, Any]]:
     return limpio.to_dict("records")
 
 
-def cartera_json(gestion: pd.DataFrame, origen: str, modo: str, reglas: dict[str, Any]) -> dict[str, Any]:
+def cartera_json(gestion: pd.DataFrame, origen: str, modo: str, reglas: dict[str, Any], seguimiento: dict | None = None) -> dict[str, Any]:
     alertas = gestion[gestion["en_cupo_prioritario"]]
     return {
+        "seguimiento": seguimiento or {},
         "origen": origen,
         "modo_agente": modo,
         "cupo": reglas["cupo"]["fraccion_prioritaria"],
@@ -86,7 +97,7 @@ def cartera_json(gestion: pd.DataFrame, origen: str, modo: str, reglas: dict[str
 
 @app.get("/api/cartera")
 def cartera() -> dict[str, Any]:
-    return cartera_json(estado.caja.gestion, estado.origen, estado.agente.modo, estado.reglas)
+    return cartera_json(estado.caja.gestion, estado.origen, estado.agente.modo, estado.reglas, estado.seguimiento.casos)
 
 
 @app.post("/api/cargar")
@@ -97,6 +108,7 @@ async def cargar(archivo: UploadFile = File(...)) -> dict[str, Any]:
             df = pd.read_parquet(io.BytesIO(contenido))
         else:
             df = pd.read_csv(io.BytesIO(contenido))
+        estado.completa = df
         estado.cargar(df)
     except (ValueError, KeyError) as error:
         raise HTTPException(status_code=400, detail=f"No se pudo leer el archivo: {error}") from error
@@ -132,3 +144,31 @@ def simular(sim: Simulacion) -> dict[str, Any]:
         estado.reglas = propuesta
         estado.cargar(estado.entrada)
     return {"actual": actual, "simulado": resumen_cartera(nueva), "aplicado": sim.aplicar}
+
+
+@app.get("/api/perfil/{unidad}")
+def perfil(unidad: str) -> dict[str, Any]:
+    datos = construir_perfil(unidad, estado.completa, estado.caja.gestion, estado.gps)
+    if datos is None:
+        raise HTTPException(status_code=404, detail=f"No hay datos de la unidad {unidad}.")
+    return datos
+
+
+class CambioSeguimiento(BaseModel):
+    clave: str = Field(min_length=1, max_length=120)
+    estado: str
+    nota: str = Field(default="", max_length=300)
+
+
+@app.post("/api/seguimiento")
+def registrar_seguimiento(cambio: CambioSeguimiento) -> dict[str, Any]:
+    if cambio.estado not in ESTADOS:
+        raise HTTPException(status_code=400, detail=f"Estado no válido. Usa uno de: {', '.join(ESTADOS)}.")
+    estado.seguimiento.registrar(cambio.clave, cambio.estado, cambio.nota)
+    return estado.seguimiento.casos
+
+
+@app.delete("/api/seguimiento")
+def reiniciar_seguimiento() -> dict[str, Any]:
+    estado.seguimiento.reiniciar()
+    return {}

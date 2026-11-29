@@ -1,8 +1,12 @@
 import { COLOR_NIVEL, Placa, claveAlerta, porcentaje } from './comunes.jsx'
+import { EtiquetaEstado } from './Seguimiento.jsx'
 
-const FILTROS = ['Todos', 'Crítico', 'Preventivo', 'Con mora previa']
+const FILTROS = ['Todos', 'Pendientes', 'Crítico', 'Preventivo', 'Cerrados']
 
-function filtrar(alertas, filtro) {
+function filtrar(alertas, filtro, seguimiento) {
+  const estado = (a) => seguimiento[claveAlerta(a)]?.estado ?? 'pendiente'
+  if (filtro === 'Pendientes') return alertas.filter((a) => estado(a) === 'pendiente')
+  if (filtro === 'Cerrados') return alertas.filter((a) => estado(a) === 'cerrado')
   const alDia = (a) => String(a.carril_cliente).toLowerCase().startsWith('al d')
   if (filtro === 'Crítico') return alertas.filter((a) => a.nivel_riesgo === 'Crítico')
   if (filtro === 'Preventivo') return alertas.filter((a) => a.nivel_riesgo === 'Preventivo')
@@ -10,8 +14,8 @@ function filtrar(alertas, filtro) {
   return alertas
 }
 
-export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acuerdos = {}, filtro, onFiltro }) {
-  const vista = filtrar(alertas, filtro)
+export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acuerdos = {}, seguimiento = {}, filtro, onFiltro }) {
+  const vista = filtrar(alertas, filtro, seguimiento)
   return (
     <section aria-labelledby="titulo-cola" className="flex min-h-0 flex-col">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -47,6 +51,7 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acu
             <li key={clave}>
               <button
                 onClick={() => onSeleccionar(clave)}
+                style={{ opacity: seguimiento[clave]?.estado === 'cerrado' ? 0.55 : 1 }}
                 aria-current={activa}
                 className={`group grid w-full grid-cols-[2.2rem_auto_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
                   activa ? 'bg-white/12 ring-1 ring-white/25' : 'hover:bg-white/6'
@@ -59,7 +64,9 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acu
                   <span className="block truncate text-xs text-niebla">{a.motivo_principal}</span>
                 </span>
                 <span className="flex items-center gap-3">
-                  {acuerdos[clave] ? (
+                  {seguimiento[clave] && seguimiento[clave].estado !== 'pendiente' ? (
+                    <EtiquetaEstado estado={seguimiento[clave].estado} />
+                  ) : acuerdos[clave] ? (
                     <span className="text-xs font-semibold text-taxi">Respondió</span>
                   ) : aprobados[clave] ? (
                     <span className="text-xs font-semibold text-turquesa">Aprobado</span>
