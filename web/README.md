@@ -2,6 +2,11 @@
 
 Radar preventivo de cobranzas para el equipo de Millennium. Muestra los contratos del cupo prioritario en un radar (más cerca del centro, más riesgo; cada cuadrante es un caso de capacidad y voluntad de pago), la cola del día, la ficha de cada contrato con el mensaje de WhatsApp para aprobar, la conversación con Compa y el simulador de reglas.
 
+Tiene dos vistas:
+
+* **Panel de cobranzas:** el radar, la cola, la ficha, la prevención y el simulador de reglas.
+* **Celular del conductor:** una simulación de cómo le llega Compa al conductor, con un audio que el navegador lee en voz alta y opciones de un toque (pagar a tiempo, pagar en 2 partes, mover la fecha, avisar que el vehículo está en taller, elegir día fijo de pago o hablar con una persona). Lo que el conductor elige vuelve al panel como solicitud pendiente de confirmación por un asesor.
+
 Hecha con React, Vite, Tailwind CSS y Motion. Se conecta a la API de `src/api/servidor.py`.
 
 ## Cómo levantarla

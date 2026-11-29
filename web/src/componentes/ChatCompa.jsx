@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { preguntarACompa } from '../api.js'
 import Mascota from './Mascota.jsx'
 
-const SUGERENCIAS = ['¿A quién llamo primero hoy?', 'Resumen de la cartera', '¿Qué motivos se repiten más?', 'Simula cupo 25%']
+const SUGERENCIAS = ['¿A quién llamo primero hoy?', '¿Cómo evitamos que caigan en mora?', 'Resumen de la cartera', 'Simula cupo 25%']
 
 function Burbuja({ rol, texto }) {
   const esCompa = rol === 'compa'

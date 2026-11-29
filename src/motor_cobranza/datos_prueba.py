@@ -48,5 +48,9 @@ def generar(n_contratos: int = 120, semanas: tuple[int, ...] = (45, 46), semilla
                 "taxeo_porcentaje_turno_manana_28d": float(turno[0]),
                 "taxeo_porcentaje_turno_tarde_28d": float(turno[1]),
                 "taxeo_porcentaje_manejo_madrugada_28d": float(turno[2]),
+                "leasing_numero_cuota_contrato": int(rng.integers(1, 30)),
+                "leasing_irregularidad_dias_pago": float(rng.exponential(1.5 if con_mora else 0.8)),
+                "taxeo_aprovechamiento_feriados_28d": float(rng.normal(1.0, 0.3)),
+                **{f"h4_km_{d}_28d": float(km_mes / 28 * rng.uniform(0.5, 1.5)) for d in ("lun", "mar", "mie", "jue", "vie", "sab", "dom")},
             })
     return pd.DataFrame(filas)

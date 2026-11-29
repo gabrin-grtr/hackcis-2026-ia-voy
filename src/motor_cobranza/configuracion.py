@@ -19,7 +19,7 @@ def cargar_reglas(ruta: str | Path | None = None) -> dict[str, Any]:
 
 
 def _validar(reglas: dict[str, Any]) -> None:
-    for seccion in ("cupo", "umbrales", "contacto", "estados", "motivos", "mensajes_conductor"):
+    for seccion in ("cupo", "umbrales", "contacto", "estados", "motivos", "mensajes_conductor", "prevencion"):
         if seccion not in reglas:
             raise ValueError(f"Falta la sección «{seccion}» en las reglas de cobranza.")
     fraccion = reglas["cupo"]["fraccion_prioritaria"]

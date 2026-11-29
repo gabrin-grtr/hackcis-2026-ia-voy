@@ -9,6 +9,7 @@ import pandas as pd
 from .contacto import mensaje_conductor, momento_contacto
 from .diagnostico import diagnosticar
 from .maquina_estados import asignar_estado
+from .prevencion import describir, medidas_preventivas, mejor_dia_de_pago
 from .priorizacion import marcar_cupo, puntaje_prioridad
 
 COLUMNAS_IDENTIFICACION = ["codigo_cliente", "codigo_unidad", "num_cuota", "fecha_esperada", "semana_iso"]
@@ -32,6 +33,8 @@ COLUMNAS_SALIDA = COLUMNAS_IDENTIFICACION + [
     "momento_contacto",
     "requiere_revision_humana",
     "mensaje_conductor",
+    "medidas_preventivas",
+    "mejor_dia_pago",
     "orden_atencion",
 ]
 
@@ -44,7 +47,11 @@ def _gestionar_fila(fila: Mapping[str, Any], reglas: Mapping[str, Any]) -> dict[
     ficha = reglas["estados"][estado]
     textos = reglas["motivos"]
     motivos = diagnostico.motivos or (["riesgo_modelo"] if fila["en_cupo_prioritario"] else [])
+    codigos_prevencion = medidas_preventivas(fila, diagnostico.motivos, reglas)
     return {
+        "medidas_preventivas": " | ".join(describir(codigos_prevencion, fila, reglas)),
+        "codigos_prevencion": ",".join(codigos_prevencion),
+        "mejor_dia_pago": mejor_dia_de_pago(fila),
         "capacidad_pago": diagnostico.capacidad,
         "voluntad_pago": diagnostico.voluntad,
         "cuadrante": diagnostico.cuadrante,
@@ -79,7 +86,7 @@ def gestionar_cartera(df_bloque1: pd.DataFrame, reglas: Mapping[str, Any]) -> pd
     orden = pd.Series(range(1, len(resultado) + 1), dtype="Int64")
     resultado["orden_atencion"] = orden.where(resultado["en_cupo_prioritario"].to_numpy(), pd.NA)
 
-    columnas = [c for c in COLUMNAS_SALIDA if c in resultado.columns] + ["codigos_motivo"]
+    columnas = [c for c in COLUMNAS_SALIDA if c in resultado.columns] + ["codigos_motivo", "codigos_prevencion"]
     return resultado[columnas]
 
 
@@ -94,4 +101,12 @@ def resumen_cartera(gestion: pd.DataFrame) -> dict[str, Any]:
         "por_gestion": alertas["gestion"].value_counts().to_dict(),
         "por_cuadrante": alertas["cuadrante"].value_counts().to_dict(),
         "requieren_revision_humana": int(alertas["requiere_revision_humana"].sum()),
+        "por_medida": _contar_medidas(alertas),
     }
+
+
+def _contar_medidas(alertas: pd.DataFrame) -> dict[str, int]:
+    if "codigos_prevencion" not in alertas.columns:
+        return {}
+    conteo = alertas["codigos_prevencion"].fillna("").str.split(",").explode()
+    return conteo[conteo != ""].value_counts().to_dict()

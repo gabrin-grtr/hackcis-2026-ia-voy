@@ -10,7 +10,7 @@ function filtrar(alertas, filtro) {
   return alertas
 }
 
-export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, filtro, onFiltro }) {
+export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acuerdos = {}, filtro, onFiltro }) {
   const vista = filtrar(alertas, filtro)
   return (
     <section aria-labelledby="titulo-cola" className="flex min-h-0 flex-col">
@@ -59,7 +59,11 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, fil
                   <span className="block truncate text-xs text-niebla">{a.motivo_principal}</span>
                 </span>
                 <span className="flex items-center gap-3">
-                  {aprobados[clave] && <span className="text-xs font-semibold text-turquesa">Aprobado</span>}
+                  {acuerdos[clave] ? (
+                    <span className="text-xs font-semibold text-taxi">Respondió</span>
+                  ) : aprobados[clave] ? (
+                    <span className="text-xs font-semibold text-turquesa">Aprobado</span>
+                  ) : null}
                   <span className="w-20">
                     <span className="block text-right font-display text-base font-semibold tabular-nums" style={{ color: COLOR_NIVEL[a.nivel_riesgo] }}>
                       {porcentaje(a.probabilidad_atraso)}

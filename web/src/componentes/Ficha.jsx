@@ -44,7 +44,7 @@ function Dato({ titulo, children }) {
   )
 }
 
-export default function Ficha({ alerta, aprobado, onAprobar }) {
+export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelular }) {
   const [mensaje, setMensaje] = useState('')
   useEffect(() => { setMensaje(aprobado ?? alerta?.mensaje_conductor ?? '') }, [alerta, aprobado])
 
@@ -57,6 +57,7 @@ export default function Ficha({ alerta, aprobado, onAprobar }) {
   }
 
   const otros = String(alerta.otros_motivos || '').split(' | ').filter(Boolean)
+  const medidas = String(alerta.medidas_preventivas || '').split(' | ').filter(Boolean)
 
   return (
     <AnimatePresence mode="wait">
@@ -100,6 +101,20 @@ export default function Ficha({ alerta, aprobado, onAprobar }) {
           <Dato titulo="Revisión humana">{alerta.requiere_revision_humana ? 'Sí, antes de actuar' : 'No'}</Dato>
         </dl>
 
+        {medidas.length > 0 && (
+          <div className="mt-6">
+            <h3 className="mb-2 text-sm font-semibold">Para que no caiga en mora</h3>
+            <ul className="space-y-2">
+              {medidas.map((m) => (
+                <li key={m} className="flex gap-2.5 text-sm leading-snug">
+                  <span className="mt-1.5 size-2 shrink-0 rounded-full bg-turquesa" />
+                  <span>{m}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {alerta.mensaje_conductor ? (
           <div className="mt-6">
             <label htmlFor="mensaje" className="text-sm font-semibold">Mensaje para el conductor</label>
@@ -138,6 +153,20 @@ export default function Ficha({ alerta, aprobado, onAprobar }) {
           </div>
         ) : (
           <p className="mt-6 rounded-2xl bg-white/5 p-4 text-sm text-niebla">Este caso no lleva mensaje automático: lo gestiona una persona.</p>
+        )}
+
+        {acuerdo && (
+          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-5 rounded-2xl bg-taxi/12 p-4 ring-1 ring-taxi/40">
+            <p className="text-xs text-niebla">Respuesta del conductor</p>
+            <p className="mt-0.5 font-semibold text-taxi">{acuerdo}</p>
+            <p className="mt-1 text-xs text-niebla">Pendiente de confirmación por un asesor.</p>
+          </motion.div>
+        )}
+
+        {alerta.mensaje_conductor && (
+          <button onClick={onVerCelular} className="mt-4 block text-sm font-semibold text-tinta underline decoration-taxi decoration-2 underline-offset-4 hover:text-taxi">
+            Ver cómo le llega en su celular
+          </button>
         )}
       </motion.aside>
     </AnimatePresence>

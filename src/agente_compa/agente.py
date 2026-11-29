@@ -27,7 +27,8 @@ Reglas:
 - A los clientes que venían al día no se les aplica cobranza agresiva.
 - Los mensajes para conductores son borradores: el analista los aprueba antes de enviarlos. Si los ajustas, usa un trato simple y amable.
 - No muestres ubicaciones ni rutas de los conductores.
-- Ninguna sanción ni medida contractual se aplica sin revisión humana."""
+- Ninguna sanción ni medida contractual se aplica sin revisión humana.
+- Cuando pregunten cómo evitar la mora, usa plan_prevencion y presenta las medidas como hipótesis a validar con un piloto."""
 
 
 class AgenteCompa:
@@ -101,6 +102,8 @@ class AgenteCompa:
             valor = float(numero.group(1).replace(",", "."))
             valor = valor / 100 if valor > 1 else valor
             return _texto_simulacion(self.caja.simular_cambio_regla("cupo", "fraccion_prioritaria", valor))
+        if any(p in consulta for p in ("preven", "evit", "caig", "no entren")):
+            return _texto_prevencion(self.caja.plan_prevencion())
         if "motivo" in consulta:
             return _texto_motivos(self.caja.motivos_frecuentes())
         if any(p in consulta for p in ("lista", "prioridad", "contactar", "hoy", "alerta", "primero", "llamo")):
@@ -114,6 +117,7 @@ class AgenteCompa:
             "- «¿a quién llamo primero hoy?» o «lista al día»\n"
             "- «explica UNI0084» o «mensaje UNI0084»\n"
             "- «¿qué motivos se repiten más?»\n"
+            "- «¿cómo evitamos que caigan en mora?»\n"
             "- «simula cupo 25%»"
         )
 
@@ -135,6 +139,13 @@ def _texto_motivos(motivos: dict[str, int]) -> str:
     return f"Estos son los motivos que más se repiten en la cola:\n{lineas}"
 
 
+def _texto_prevencion(plan: dict[str, Any]) -> str:
+    if not plan["medidas"]:
+        return "Esta semana no hay medidas preventivas sugeridas."
+    lineas = "\n".join(f"- {m['medida']} ({m['contratos']} contratos): {m['que_hacer']}" for m in plan["medidas"])
+    return f"Para que no lleguen a la mora, te propongo:\n{lineas}\n\n{plan['nota']}"
+
+
 def _texto_ficha(f: dict[str, Any]) -> str:
     if "error" in f:
         return f["error"]
@@ -145,6 +156,7 @@ def _texto_ficha(f: dict[str, Any]) -> str:
         f"Motivo principal: {f['motivo_principal']}" if f.get("motivo_principal") else "",
         f"Qué hacer: {f['accion_recomendada']}",
         f"Cuándo: {f['momento_contacto']}" if f.get("momento_contacto") else "",
+        f"Para prevenir: {f['medidas_preventivas'].split(' | ')[0]}" if f.get("medidas_preventivas") else "",
     ]
     return "\n".join(p for p in partes if p)
 

@@ -80,6 +80,7 @@ def cartera_json(gestion: pd.DataFrame, origen: str, modo: str, reglas: dict[str
         "cupo": reglas["cupo"]["fraccion_prioritaria"],
         "resumen": resumen_cartera(gestion),
         "alertas": _registros(alertas),
+        "prevencion": {c: {"nombre": m["nombre"], "hallazgo": m["hallazgo"]} for c, m in reglas["prevencion"]["medidas"].items()},
     }
 
 

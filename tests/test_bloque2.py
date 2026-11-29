@@ -125,3 +125,20 @@ def test_agente_usa_herramientas_con_modelo(entrada, reglas):
     agente._cliente = _ClienteFalso()
     assert agente.preguntar("¿Cómo está la cartera?") == "Hay alertas para revisar."
     assert agente._cliente.llamadas == 2
+
+
+def test_medidas_preventivas_por_bateria_y_dia_fijo(reglas):
+    gestion = gestionar_cartera(
+        _fila_base(mecanica_dias_bateria_baja_28d=3, leasing_irregularidad_dias_pago=4.0,
+                   h4_km_vie_28d=180.0, h4_km_lun_28d=90.0),
+        reglas,
+    )
+    fila = gestion.iloc[0]
+    assert fila["codigos_prevencion"].split(",")[:2] == ["taller_preventivo", "dia_fijo_pago"]
+    assert fila["mejor_dia_pago"] == "sábado"
+
+
+def test_agente_local_explica_prevencion(entrada, reglas):
+    agente = AgenteCompa(CajaHerramientas(entrada, reglas))
+    agente._cliente = None
+    assert "piloto" in agente.preguntar("¿Cómo evitamos que caigan en mora?")

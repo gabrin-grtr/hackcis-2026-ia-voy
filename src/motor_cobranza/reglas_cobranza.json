@@ -1,13 +1,11 @@
 {
   "_descripcion": "Umbrales, cupo y textos del motor de cobranza. Se editan aquí, sin tocar el código ni el modelo predictivo, para incorporar cambios en las reglas de negocio.",
-
   "cupo": {
-    "fraccion_prioritaria": 0.20,
-    "fraccion_critica": 0.10,
+    "fraccion_prioritaria": 0.2,
+    "fraccion_critica": 0.1,
     "columna_probabilidad": "mod_prob_final_bloque1",
     "columna_semana": "semana_iso"
   },
-
   "umbrales": {
     "bateria_dias_baja": 2,
     "bateria_voltaje_minimo": 10.5,
@@ -26,7 +24,6 @@
     "atrasos_recientes_escalamiento": 2,
     "fraccionadas_recientes_minimo": 1
   },
-
   "contacto": {
     "dias_antes_del_vencimiento": 2,
     "fecha_minima_contacto": "2026-11-02",
@@ -37,7 +34,6 @@
       "sin_patron": "entre 10 a. m. y 12 m."
     }
   },
-
   "estados": {
     "CUBIERTA_SIN_GESTION": {
       "nombre": "Cuota cubierta",
@@ -110,7 +106,6 @@
       "revision_humana": true
     }
   },
-
   "motivos": {
     "bateria_baja": "Batería del vehículo con caídas de voltaje en varios días; puede estar fallando y no trabajar.",
     "evasion_senal": "Pérdida de señal GPS con patrón sospechoso; conviene revisar el equipo.",
@@ -127,7 +122,6 @@
     "acuerdo_fraccionado": "Tiene un acuerdo de pago fraccionado en curso.",
     "riesgo_modelo": "El modelo lo ubica entre los contratos de mayor riesgo de la semana."
   },
-
   "mensajes_conductor": {
     "PREVENCION_TEMPRANA": "Hola, ¿cómo vas? Te escribe Compa de Millennium. Te recuerdo que tu cuota vence el {fecha}. Puedes pagarla por Yape o en agente. ¡Éxitos en la jornada!",
     "APOYO_PREVENTIVO": "Hola, te escribe Compa de Millennium. Vimos que esta semana estuvo más floja. ¿Todo bien? Si lo necesitas, podemos ver juntos una forma de pagar tu cuota del {fecha} sin que te atrases.",
@@ -139,5 +133,46 @@
     "ESCALAMIENTO_EJECUCION": "",
     "CUBIERTA_SIN_GESTION": "",
     "OPERACION_NORMAL": ""
+  },
+  "prevencion": {
+    "_descripcion": "Medidas para atacar la causa del riesgo antes de que haya atraso. Son hipótesis basadas en el análisis del Bloque 1 y se validan con el piloto.",
+    "umbrales": {
+      "cuotas_contrato_nuevo": 4,
+      "irregularidad_pago_dias": 2.0,
+      "demora_primer_pago_dias": 2.0,
+      "aprovechamiento_feriados_bajo": 0.8
+    },
+    "medidas": {
+      "taller_preventivo": {
+        "nombre": "Taller preventivo",
+        "texto": "Derivarlo a un taller en convenio para revisar la batería antes de que el vehículo se detenga.",
+        "hallazgo": "Con caídas de batería bajo 10.5 V el atraso grave sube de 18.2 % a 27.4 %."
+      },
+      "acompanamiento_inicio": {
+        "nombre": "Acompañamiento de inicio",
+        "texto": "Está en sus primeras cuotas: confirmar canal y día de pago y hacer seguimiento semanal hasta que tome ritmo.",
+        "hallazgo": "Quien demora más de 5 días en su primer abono llega a 76.1 % de atraso grave."
+      },
+      "dia_fijo_pago": {
+        "nombre": "Día fijo de pago",
+        "texto": "Acordar un día fijo de pago y recordárselo ese día.",
+        "hallazgo": "No tener un día fijo de pago eleva la probabilidad de incumplir."
+      },
+      "cuota_flexible": {
+        "nombre": "Cuota flexible",
+        "texto": "Sus ingresos suben y bajan: ofrecerle abonos más pequeños en sus mejores días en lugar de un solo pago.",
+        "hallazgo": "Hipótesis por validar: el kilometraje irregular se asocia a más atraso."
+      },
+      "reprogramar_antes": {
+        "nombre": "Reprogramar antes",
+        "texto": "Bajó su actividad: ofrecer reprogramar antes del vencimiento, no después del atraso.",
+        "hallazgo": "Caer más de 20 km/día frente a su promedio propio eleva el riesgo de mora."
+      },
+      "dias_alta_demanda": {
+        "nombre": "Días de alta demanda",
+        "texto": "Avisarle con anticipación los feriados y fechas de alta demanda para que planifique su jornada.",
+        "hallazgo": "Quienes trabajan menos del 80 % de su promedio en feriados caen más en mora."
+      }
+    }
   }
 }

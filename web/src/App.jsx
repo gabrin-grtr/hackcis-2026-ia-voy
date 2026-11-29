@@ -8,6 +8,8 @@ import Ficha from './componentes/Ficha.jsx'
 import ChatCompa from './componentes/ChatCompa.jsx'
 import Simulador from './componentes/Simulador.jsx'
 import Mascota from './componentes/Mascota.jsx'
+import Prevencion from './componentes/Prevencion.jsx'
+import CelularConductor from './componentes/CelularConductor.jsx'
 
 function Marca() {
   return (
@@ -53,6 +55,23 @@ export default function App() {
   const [aprobados, setAprobados] = useState({})
   const [filtro, setFiltro] = useState('Todos')
   const [chatAbierto, setChatAbierto] = useState(false)
+  const [vista, setVista] = useState('panel')
+  const [acuerdos, setAcuerdos] = useState({})
+
+  function registrarAcuerdo(clave, texto) {
+    setAcuerdos((a) => {
+      const nuevo = { ...a }
+      if (texto) nuevo[clave] = texto
+      else delete nuevo[clave]
+      return nuevo
+    })
+  }
+
+  function verEnCelular(clave) {
+    setSeleccion(clave)
+    setVista('celular')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
   const entradaArchivo = useRef(null)
 
   const recargar = useCallback(async () => {
@@ -125,6 +144,27 @@ export default function App() {
         </header>
         {error && <p role="alert" className="mb-4 rounded-2xl bg-coral/15 px-4 py-3 text-sm text-coral">{error}</p>}
 
+        <nav className="mb-2 flex w-fit rounded-full bg-white/6 p-1 ring-1 ring-white/10" aria-label="Cambiar de vista">
+          {[['panel', 'Panel de cobranzas'], ['celular', 'Celular del conductor']].map(([id, nombre]) => (
+            <button
+              key={id}
+              onClick={() => setVista(id)}
+              aria-pressed={vista === id}
+              className={`relative rounded-full px-4 py-2 text-sm font-semibold transition-colors ${vista === id ? 'text-noche' : 'text-niebla hover:text-tinta'}`}
+            >
+              {vista === id && <motion.span layoutId="pestana" className="absolute inset-0 rounded-full bg-taxi" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+              <span className="relative">{nombre}</span>
+            </button>
+          ))}
+        </nav>
+
+        {vista === 'celular' ? (
+          <div className="py-10">
+            <CelularConductor alertas={alertas} acuerdos={acuerdos} onAcuerdo={registrarAcuerdo} seleccionInicial={seleccion} onCambiarCaso={setSeleccion} />
+          </div>
+        ) : (
+        <>
+
         <section className="grid items-center gap-10 py-6 lg:grid-cols-[1fr_1.05fr] lg:py-10">
           <div>
             <motion.h1
@@ -173,19 +213,28 @@ export default function App() {
         </section>
 
         <section className="grid gap-8 py-8 lg:grid-cols-[1.05fr_1fr]">
-          <Cola alertas={alertas} seleccion={seleccion} onSeleccionar={seleccionar} aprobados={aprobados} filtro={filtro} onFiltro={setFiltro} />
+          <Cola alertas={alertas} seleccion={seleccion} onSeleccionar={seleccionar} aprobados={aprobados} acuerdos={acuerdos} filtro={filtro} onFiltro={setFiltro} />
           <div id="ficha" className="lg:sticky lg:top-6 lg:self-start">
             <Ficha
               alerta={alerta}
               aprobado={alerta ? aprobados[claveAlerta(alerta)] : undefined}
               onAprobar={(texto) => setAprobados((a) => ({ ...a, [claveAlerta(alerta)]: texto }))}
+              acuerdo={alerta ? acuerdos[claveAlerta(alerta)] : undefined}
+              onVerCelular={() => verEnCelular(claveAlerta(alerta))}
             />
           </div>
         </section>
 
+        <div className="py-12">
+          <Prevencion porMedida={datos.resumen.por_medida} catalogo={datos.prevencion} total={total} />
+        </div>
+
         <div className="py-8">
           <Simulador enLinea={datos.enLinea} cupoVigente={datos.cupo} onAplicado={recargar} />
         </div>
+
+        </>
+        )}
 
         <footer className="pt-6 text-xs leading-relaxed text-niebla">
           Compa recomienda; las personas deciden. Ninguna medida contractual se aplica sin revisión humana y la web no muestra
