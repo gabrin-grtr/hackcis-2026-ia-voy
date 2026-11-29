@@ -56,18 +56,22 @@ class Diagnostico:
 def _senales_tecnicas(fila: Mapping[str, Any], u: Mapping[str, float], d: Diagnostico) -> None:
     dias_bateria = valor(fila, "mecanica_dias_bateria_baja_28d")
     voltaje = valor(fila, "mecanica_voltaje_min_bateria_principal_28d")
-    if (dias_bateria is not None and dias_bateria >= u["bateria_dias_baja"]) or (
-        voltaje is not None and voltaje < u["bateria_voltaje_minimo"]
+    # Un voltaje de 0 no es una batería mala: es un equipo que no reporta lecturas.
+    if voltaje is not None and voltaje == 0:
+        d.motivos.append("equipo_sin_lectura")
+        d.alerta_tecnica = True
+    elif (dias_bateria is not None and dias_bateria >= u["bateria_dias_baja"]) or (
+        voltaje is not None and 0 < voltaje < u["bateria_voltaje_minimo"]
     ):
         d.motivos.append("bateria_baja")
         d.capacidad_baja = True
 
     firma = valor(fila, "h14_firma_evasion_7d")
     sin_gnss = valor(fila, "h14_sin_gnss_frac_7d")
-    # Un silencio por sí solo puede ser falta de cobertura; se marca alerta solo con firma de evasión
-    # o con pérdida de señal prolongada acompañada de batería baja.
-    if (firma is not None and firma > u["evasion_firma_minima"]) or (
-        sin_gnss is not None and sin_gnss >= u["sin_gnss_fraccion_alta"] and "bateria_baja" in d.motivos
+    # Señales desactivadas (umbral null) si no mostraron relación con el atraso en los datos reales.
+    umbral_firma, umbral_gnss = u.get("evasion_firma_minima"), u.get("sin_gnss_fraccion_alta")
+    if (umbral_firma is not None and firma is not None and firma > umbral_firma) or (
+        umbral_gnss is not None and sin_gnss is not None and sin_gnss >= umbral_gnss and "bateria_baja" in d.motivos
     ):
         d.motivos.append("evasion_senal")
         d.alerta_tecnica = True
@@ -94,7 +98,7 @@ def _senales_actividad(fila: Mapping[str, Any], u: Mapping[str, float], d: Diagn
 
     desviacion = valor(fila, "ruta_variabilidad_diaria_km_28d")
     acumulado = valor(fila, "ruta_kilometraje_acumulado_28d")
-    if desviacion is not None and acumulado and acumulado > 0:
+    if u.get("variabilidad_km_alta") is not None and desviacion is not None and acumulado and acumulado > 0:
         coeficiente = desviacion / (acumulado / 28.0)
         if coeficiente > u["variabilidad_km_alta"]:
             d.motivos.append("ingresos_irregulares")
@@ -138,7 +142,7 @@ def _senales_pago(fila: Mapping[str, Any], u: Mapping[str, float], d: Diagnostic
 
 # Orden en que se presentan los motivos: primero lo que explica la causa, luego el contexto.
 PRIORIDAD_MOTIVOS = [
-    "evasion_senal", "bateria_baja", "impaga_previa", "actividad_caida", "vispera_caida",
+    "equipo_sin_lectura", "evasion_senal", "bateria_baja", "impaga_previa", "actividad_caida", "vispera_caida",
     "atrasos_recientes", "acuerdo_fraccionado", "demora_habitual", "ingresos_irregulares",
     "sobreesfuerzo", "esfuerzo_vispera", "cambio_zonas", "madrugada",
 ]

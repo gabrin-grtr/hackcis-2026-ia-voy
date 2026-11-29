@@ -45,3 +45,7 @@ frontend/build/
 Thumbs.db
 .vscode/
 .idea/
+
+# === Web de Compa ===
+web/node_modules/
+web/dist/

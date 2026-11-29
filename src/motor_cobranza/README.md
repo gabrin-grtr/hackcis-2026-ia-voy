@@ -26,6 +26,21 @@ El Bloque 2 recibe las probabilidades y señales del Bloque 1 y decide, para cad
 4. **Momento de contacto.** Se sugiere el día según el vencimiento y la franja fuera del turno principal del conductor.
 5. **Mensaje.** Borrador de WhatsApp con trato simple. Nunca se envía sin aprobación del analista.
 
+## Prevención: que no lleguen a la mora
+
+Además del estado de gestión, cada cuota recibe medidas preventivas que atacan la causa del riesgo. Cada una sale de un hallazgo del análisis del Bloque 1 y se configura en la sección `prevencion` de `reglas_cobranza.json`:
+
+| Medida | Cuándo se sugiere | Respaldo |
+| :--- | :--- | :--- |
+| Taller preventivo | Batería con caídas de voltaje | Con batería bajo 10.5 V el atraso grave sube de 18.2 % a 27.4 % |
+| Acompañamiento de inicio | Primeras cuotas del contrato | Demorar más de 5 días el primer abono lleva a 76.1 % de atraso grave |
+| Día fijo de pago | Pagos irregulares o demora habitual | La irregularidad en el día de pago eleva el incumplimiento |
+| Cuota flexible | Kilometraje diario muy irregular | Hipótesis por validar |
+| Reprogramar antes | Caída de actividad o poca actividad en la víspera | Caer más de 20 km/día frente al promedio propio eleva el riesgo |
+| Días de alta demanda | Trabaja poco en feriados | Trabajar menos del 80 % del promedio en feriados se asocia a más mora |
+
+El día fijo sugerido es el siguiente al de mayor kilometraje promedio del vehículo, cuando ya cobró. Las medidas son hipótesis: la propuesta es validarlas con un piloto de 4 semanas que compare un grupo con las medidas de Compa contra otro con la gestión actual.
+
 ## Reglas parametrizadas
 
 Umbrales, cupo, acciones, canales y textos viven en `reglas_cobranza.json`. Para incorporar el cambio de regla de negocio del evento basta con editar ese archivo; el Bloque 1 no se toca. Si una columna de señal no existe en la entrada, esa regla simplemente no se evalúa.
@@ -39,7 +54,10 @@ python -m src.motor_cobranza.ejecutar --entrada data/processed/bloque1_salidas_c
 # Con datos sintéticos
 python -m src.motor_cobranza.ejecutar --demo
 
-# Conversar con Compa
+# Abrir el panel web de Compa
+streamlit run src/panel_compa/app.py
+
+# Conversar con Compa en la terminal
 python -m src.agente_compa.chat --entrada data/processed/bloque1_salidas_completas.csv --semanas 45 46
 
 # Pruebas
@@ -47,6 +65,20 @@ python -m pytest -q tests
 ```
 
 La salida se guarda en `data/processed/bloque2_gestion_cobranza.csv`, ordenada por prioridad de atención.
+
+## Web de Compa (React)
+
+La versión principal para el demo está en `web/` (React, Vite, Tailwind y Motion), conectada a la API `src/api/servidor.py`. Las instrucciones están en `web/README.md`.
+
+## Panel web rápido (Streamlit)
+
+`src/panel_compa/app.py` es la consola del analista. Tiene tres pestañas:
+
+* **Cola del día:** contratos del cupo en orden de atención. Al elegir uno se ve su ficha: probabilidad, cuadro de capacidad y voluntad de pago, motivos, acción, canal, responsable, momento de contacto y el mensaje de WhatsApp para ajustar y aprobar.
+* **Conversar con Compa:** chat con el agente, con preguntas sugeridas.
+* **Simular reglas:** cambia el cupo, el tramo crítico o el umbral de batería y compara la cola antes y después, sin tocar el archivo de reglas.
+
+Por defecto muestra datos de demostración; desde la barra lateral se carga la salida real del Bloque 1.
 
 ## Agente Compa
 
@@ -59,6 +91,7 @@ Compa usa un modelo de lenguaje con herramientas que leen la cartera calculada p
 | `explicar_contrato` | Ficha con motivos, acción, canal y momento de contacto |
 | `redactar_mensaje` | Borrador de WhatsApp para aprobación |
 | `motivos_frecuentes` | Patrones de la cartera |
+| `plan_prevencion` | Medidas para que no lleguen a la mora, con su respaldo |
 | `simular_cambio_regla` | Efecto de cambiar el cupo o un umbral sin alterar las reglas vigentes |
 
 **Por qué un agente.** Cada semana hay cientos de cuotas con combinaciones distintas de señales. El analista no necesita leer columnas: pregunta en lenguaje natural («¿a quién llamo primero?», «¿por qué está en alerta este contrato?», «¿qué pasa si ampliamos el cupo al 25 %?») y Compa elige qué herramientas usar, combina sus resultados y responde con motivos de negocio.

@@ -38,12 +38,14 @@ def _fila_base(**cambios):
 
 
 def test_respeta_cupo_semanal(entrada, reglas):
+    reglas["cupo"]["fraccion_carril_preventivo"] = 0
     gestion = gestionar_cartera(entrada, reglas)
     por_semana = gestion.groupby("semana_iso")["en_cupo_prioritario"].mean()
     assert all(abs(f - reglas["cupo"]["fraccion_prioritaria"]) < 0.02 for f in por_semana)
 
 
 def test_cambio_de_cupo_desde_reglas(entrada, reglas):
+    reglas["cupo"]["fraccion_carril_preventivo"] = 0
     reglas["cupo"]["fraccion_prioritaria"] = 0.30
     gestion = gestionar_cartera(entrada, reglas)
     assert abs(gestion["en_cupo_prioritario"].mean() - 0.30) < 0.02
@@ -62,6 +64,7 @@ def test_esfuerzo_de_vispera_solo_recordatorio(reglas):
 
 
 def test_evasion_de_senal_va_a_revision_tecnica(reglas):
+    reglas["umbrales"]["evasion_firma_minima"] = 0.0
     gestion = gestionar_cartera(_fila_base(h14_firma_evasion_7d=1.0), reglas)
     fila = gestion.iloc[0]
     assert fila["estado_gestion"] == "ALERTA_TECNICA_O_EVASION"
@@ -99,7 +102,7 @@ def test_salida_sin_ubicaciones(entrada, reglas):
 def test_agente_local_responde(entrada, reglas):
     agente = AgenteCompa(CajaHerramientas(entrada, reglas))
     agente._cliente = None
-    assert "cuotas_evaluadas" in agente.preguntar("resumen")
+    assert "contratos para gestionar" in agente.preguntar("resumen")
     assert "No encontré" in agente.preguntar("explica CLI7777")
 
 
@@ -125,3 +128,50 @@ def test_agente_usa_herramientas_con_modelo(entrada, reglas):
     agente._cliente = _ClienteFalso()
     assert agente.preguntar("¿Cómo está la cartera?") == "Hay alertas para revisar."
     assert agente._cliente.llamadas == 2
+
+
+def test_medidas_preventivas_por_bateria_y_dia_fijo(reglas):
+    gestion = gestionar_cartera(
+        _fila_base(mecanica_dias_bateria_baja_28d=3, leasing_irregularidad_dias_pago=4.0,
+                   h4_km_vie_28d=180.0, h4_km_lun_28d=90.0),
+        reglas,
+    )
+    fila = gestion.iloc[0]
+    assert fila["codigos_prevencion"].split(",")[:2] == ["taller_preventivo", "dia_fijo_pago"]
+    assert fila["mejor_dia_pago"] == "sábado"
+
+
+def test_agente_local_explica_prevencion(entrada, reglas):
+    agente = AgenteCompa(CajaHerramientas(entrada, reglas))
+    agente._cliente = None
+    assert "piloto" in agente.preguntar("¿Cómo evitamos que caigan en mora?")
+
+
+def test_evasion_desactivada_por_calibracion(reglas):
+    gestion = gestionar_cartera(_fila_base(h14_firma_evasion_7d=5.0), reglas)
+    assert gestion.iloc[0]["estado_gestion"] != "ALERTA_TECNICA_O_EVASION"
+
+
+def test_voltaje_cero_es_equipo_sin_lectura(reglas):
+    gestion = gestionar_cartera(_fila_base(mecanica_voltaje_min_bateria_principal_28d=0.0), reglas)
+    fila = gestion.iloc[0]
+    assert fila["estado_gestion"] == "ALERTA_TECNICA_O_EVASION"
+    assert "taller_preventivo" not in fila["codigos_prevencion"]
+
+
+def test_carril_preventivo_solo_para_clientes_al_dia(entrada, reglas):
+    gestion = gestionar_cartera(entrada, reglas)
+    preventivos = gestion[gestion["nivel_riesgo"] == "Preventivo"]
+    assert len(preventivos) > 0
+    assert preventivos["carril_cliente"].str.lower().str.startswith("al d").all()
+    assert preventivos["estado_gestion"].isin(["PREVENCION_TEMPRANA", "APOYO_PREVENTIVO", "SEGUIMIENTO_ACUERDO_FRACCIONADO", "ALERTA_TECNICA_O_EVASION"]).all()
+
+
+def test_agente_responde_en_local_si_falla_la_ia(entrada, reglas):
+    class ClienteRoto:
+        messages = None
+
+    agente = AgenteCompa(CajaHerramientas(entrada, reglas))
+    agente._cliente = ClienteRoto()
+    respuesta = agente.preguntar("resumen")
+    assert "modo local" in respuesta and "contratos para gestionar" in respuesta

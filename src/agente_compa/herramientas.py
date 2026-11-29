@@ -15,9 +15,9 @@ from src.motor_cobranza.motor import gestionar_cartera, resumen_cartera
 
 CAMPOS_FICHA = [
     "orden_atencion", "codigo_cliente", "codigo_unidad", "num_cuota", "fecha_esperada",
-    "probabilidad_atraso", "nivel_riesgo", "carril_cliente", "cuadrante", "estado_gestion",
+    "probabilidad_atraso", "nivel_riesgo", "carril_cliente", "cuadrante", "estado_gestion", "gestion",
     "motivo_principal", "otros_motivos", "accion_recomendada", "canal", "responsable",
-    "momento_contacto", "requiere_revision_humana",
+    "momento_contacto", "requiere_revision_humana", "medidas_preventivas", "mejor_dia_pago",
 ]
 
 
@@ -48,7 +48,7 @@ class CajaHerramientas:
             alertas = alertas[alertas["nivel_riesgo"].str.lower() == nivel.lower()]
         if carril:
             alertas = alertas[alertas["carril_cliente"].str.lower().str.startswith(carril.lower()[:4])]
-        campos = CAMPOS_FICHA[:10] + ["motivo_principal", "momento_contacto"]
+        campos = CAMPOS_FICHA[:11] + ["motivo_principal", "momento_contacto"]
         return _limpio(alertas.head(max(1, min(int(limite), 50))), campos)
 
     def explicar_contrato(self, codigo: str, semana: int | None = None) -> dict[str, Any]:
@@ -77,6 +77,18 @@ class CajaHerramientas:
             "mensaje_base": fila["mensaje_conductor"],
             "estado_gestion": fila["estado_gestion"],
             "nota": "Borrador para aprobación del analista. No se envía automáticamente.",
+        }
+
+    def plan_prevencion(self) -> dict[str, Any]:
+        """Medidas preventivas más frecuentes en la cola, con el hallazgo que las respalda."""
+        catalogo = self.reglas["prevencion"]["medidas"]
+        conteo = resumen_cartera(self.gestion)["por_medida"]
+        return {
+            "medidas": [
+                {"medida": catalogo[c]["nombre"], "contratos": n, "que_hacer": catalogo[c]["texto"], "respaldo": catalogo[c]["hallazgo"]}
+                for c, n in conteo.items()
+            ],
+            "nota": "Son hipótesis basadas en el análisis; se recomienda validarlas con un piloto antes de aplicarlas a toda la cartera.",
         }
 
     def motivos_frecuentes(self) -> dict[str, int]:
@@ -152,6 +164,11 @@ DEFINICIONES = [
             },
             "required": ["codigo"],
         },
+    },
+    {
+        "name": "plan_prevencion",
+        "description": "Medidas para evitar que los conductores lleguen a la mora (taller preventivo, día fijo de pago, cuota flexible, acompañamiento de inicio, reprogramar antes, días de alta demanda), con cuántos contratos aplican y el hallazgo que las respalda.",
+        "input_schema": {"type": "object", "properties": {}},
     },
     {
         "name": "motivos_frecuentes",
