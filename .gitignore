@@ -1,0 +1,47 @@
+# === Seguridad, credenciales y datos confidenciales (Ley 29733 / Hack[CIS] UNI 2026) ===
+.env
+.env.*
+!.env.example
+*credenciales*
+*contexto*
+*.key
+*.pem
+data/
+millennium_gps/
+*.xlsx
+*.xls
+*.csv
+*.parquet
+*.feather
+
+# === Modelos entrenados pesados ===
+models/*.pkl
+models/*.joblib
+models/*.bin
+models/*.pt
+models/*.onnx
+
+# === Python y Notebooks ===
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+catboost_info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# === Frontend / Node ===
+node_modules/
+frontend/dist/
+frontend/.next/
+frontend/build/
+
+# === Sistema e IDE ===
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
