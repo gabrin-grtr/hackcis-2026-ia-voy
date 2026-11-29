@@ -92,11 +92,14 @@ Compa usa un modelo de lenguaje con herramientas que leen la cartera calculada p
 | `redactar_mensaje` | Borrador de WhatsApp para aprobación |
 | `motivos_frecuentes` | Patrones de la cartera |
 | `plan_prevencion` | Medidas para que no lleguen a la mora, con su respaldo |
+| `proximos_vencimientos` | Contratos en alerta que vencen en los próximos días |
 | `simular_cambio_regla` | Efecto de cambiar el cupo o un umbral sin alterar las reglas vigentes |
 
 **Por qué un agente.** Cada semana hay cientos de cuotas con combinaciones distintas de señales. El analista no necesita leer columnas: pregunta en lenguaje natural («¿a quién llamo primero?», «¿por qué está en alerta este contrato?», «¿qué pasa si ampliamos el cupo al 25 %?») y Compa elige qué herramientas usar, combina sus resultados y responde con motivos de negocio.
 
-Con `ANTHROPIC_API_KEY` en `.env` Compa conversa con el modelo configurado en `COMPA_MODELO`. Sin clave funciona en modo local con comandos simples, para que el demo no dependa de internet.
+Compa puede usar Claude (`ANTHROPIC_API_KEY`, clave en https://platform.claude.com/settings/keys, modelo en `COMPA_MODELO`) o Gemini (`GEMINI_API_KEY`, clave en Google AI Studio, modelo en `GEMINI_MODELO`). Con las dos claves, `COMPA_PROVEEDOR` elige cuál usar. Sin clave funciona en modo local con comandos simples, para que el demo no dependa de internet. Si la IA falla, responde en modo local.
+
+**Datos reales y privacidad.** Usar la IA envía información de los contratos a la API de Anthropic. Por eso, con datos reales cargados Compa se queda en modo local, salvo que `COMPA_IA_CON_DATOS_REALES=si` en `.env`. Esa opción solo debe activarse si Millennium autoriza enviar esos datos a un servicio externo.
 
 ## Privacidad y control humano
 

@@ -1,6 +1,7 @@
 """Agente Compa: asistente del analista de cobranzas.
 
-Con ANTHROPIC_API_KEY en el entorno conversa con un modelo de lenguaje que decide qué herramientas usar.
+Conversa con un modelo de lenguaje que decide qué herramientas usar. Funciona con Claude (ANTHROPIC_API_KEY)
+o con Gemini (GEMINI_API_KEY); COMPA_PROVEEDOR elige cuál si hay ambas claves.
 Sin clave funciona en modo local con comandos simples, para que el demo nunca dependa de internet.
 """
 
@@ -9,11 +10,13 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from typing import Any
 
 from .herramientas import DEFINICIONES, CajaHerramientas
 
 MODELO_DEFECTO = "claude-sonnet-5-5"
+MODELO_GEMINI_DEFECTO = "gemini-3.8-flash"
 MAX_PASOS = 8
 
 INSTRUCCIONES = """Eres Compa, el asistente del equipo de cobranzas de Millennium, una financiera que da leasing de motos y taxis a conductores.
@@ -32,15 +35,27 @@ Reglas:
 
 
 class AgenteCompa:
-    def __init__(self, caja: CajaHerramientas, modelo: str | None = None):
+    def __init__(self, caja: CajaHerramientas, modelo: str | None = None, permitir_ia: bool = True):
         self.caja = caja
-        self.modelo = modelo or os.getenv("COMPA_MODELO", MODELO_DEFECTO)
-        self.historial: list[dict[str, Any]] = []
+        self.historial: list[Any] = []
         self._cliente = None
-        if os.getenv("ANTHROPIC_API_KEY"):
+        self.proveedor = None
+        self.modelo = modelo or os.getenv("COMPA_MODELO", MODELO_DEFECTO)
+        if not permitir_ia:
+            return
+        self.proveedor = _elegir_proveedor()
+        if self.proveedor == "anthropic":
             import anthropic
 
             self._cliente = anthropic.Anthropic()
+        elif self.proveedor == "gemini":
+            from google import genai
+            from google.genai import types
+
+            self.modelo = modelo or os.getenv("GEMINI_MODELO", MODELO_GEMINI_DEFECTO)
+            # La versión v1beta es la que usa Google AI Studio en sus ejemplos y donde están los modelos "latest".
+            version = os.getenv("GEMINI_API_VERSION", "v1beta")
+            self._cliente = genai.Client(api_key=os.getenv("GEMINI_API_KEY"), http_options=types.HttpOptions(api_version=version))
 
     @property
     def modo(self) -> str:
@@ -59,10 +74,13 @@ class AgenteCompa:
         if self._cliente is None:
             return self._responder_local(texto)
         try:
+            if self.proveedor == "gemini":
+                return self._responder_con_gemini(texto)
             return self._responder_con_modelo(texto)
         except Exception as error:  # clave inválida, sin internet o límite de uso
             self.historial = []
-            aviso = f"(No pude conectarme a la IA: {type(error).__name__}. Respondo en modo local.)"
+            detalle = " ".join(str(error).split())[:300]
+            aviso = f"(No pude conectarme a la IA: {type(error).__name__}: {detalle}. Respondo en modo local.)"
             return f"{aviso}\n\n{self._responder_local(texto)}"
 
     # Modo con modelo de lenguaje ----------------------------------------------
@@ -92,6 +110,57 @@ class AgenteCompa:
             self.historial.append({"role": "user", "content": resultados})
         return "No pude terminar el análisis en los pasos permitidos. Intenta con una pregunta más concreta."
 
+    # Modo con Gemini ------------------------------------------------------------
+
+    def _responder_con_gemini(self, texto: str) -> str:
+        from google.genai import types
+
+        configuracion = types.GenerateContentConfig(
+            system_instruction=INSTRUCCIONES,
+            tools=[types.Tool(function_declarations=[
+                {"name": d["name"], "description": d["description"], "parameters": d["input_schema"]}
+                if d["input_schema"].get("properties") else {"name": d["name"], "description": d["description"]}
+                for d in DEFINICIONES
+            ])],
+            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+        )
+        self.historial.append(types.Content(role="user", parts=[types.Part(text=texto)]))
+        for _ in range(MAX_PASOS):
+            respuesta = self._generar_gemini(configuracion)
+            llamadas = respuesta.function_calls or []
+            if not llamadas:
+                final = (respuesta.text or "").strip()
+                self.historial.append(types.Content(role="model", parts=[types.Part(text=final)]))
+                return final or "No obtuve respuesta del modelo."
+            self.historial.append(respuesta.candidates[0].content)
+            partes = []
+            for llamada in llamadas:
+                resultado = self.ejecutar_herramienta(llamada.name, dict(llamada.args or {}))
+                partes.append(types.Part(function_response=types.FunctionResponse(
+                    name=llamada.name,
+                    id=llamada.id,
+                    response={"resultado": json.loads(json.dumps(resultado, ensure_ascii=False, default=str))},
+                )))
+            self.historial.append(types.Content(role="user", parts=partes))
+        return "No pude terminar el análisis en los pasos permitidos. Intenta con una pregunta más concreta."
+
+    def _generar_gemini(self, configuracion: Any) -> Any:
+        """Llama a Gemini reintentando si el modelo está saturado y pasando al modelo de respaldo si sigue así."""
+        respaldo = os.getenv("GEMINI_MODELO_RESPALDO", "gemini-flash-lite-latest").strip()
+        modelos = [self.modelo] + ([respaldo] if respaldo and respaldo != self.modelo else [])
+        ultimo_error: Exception | None = None
+        for modelo in modelos:
+            for espera in (0, 1.5, 3):
+                time.sleep(espera)
+                try:
+                    return self._cliente.models.generate_content(model=modelo, contents=self.historial, config=configuracion)
+                except Exception as error:
+                    codigo = getattr(error, "code", None)
+                    if codigo not in (429, 500, 503):
+                        raise
+                    ultimo_error = error
+        raise ultimo_error  # type: ignore[misc]
+
     # Modo local sin conexión ---------------------------------------------------
 
     def _responder_local(self, texto: str) -> str:
@@ -107,6 +176,9 @@ class AgenteCompa:
             valor = float(numero.group(1).replace(",", "."))
             valor = valor / 100 if valor > 1 else valor
             return _texto_simulacion(self.caja.simular_cambio_regla("cupo", "fraccion_prioritaria", valor))
+        if any(p in consulta for p in ("venc", "mañana", "manana", "pasado")):
+            dias = 2 if "pasado" in consulta else 7 if "semana" in consulta else 1
+            return _texto_vencimientos(self.caja.proximos_vencimientos(dias))
         if any(p in consulta for p in ("preven", "evit", "caig", "no entren")):
             return _texto_prevencion(self.caja.plan_prevencion())
         if "motivo" in consulta:
@@ -120,11 +192,21 @@ class AgenteCompa:
             "Estoy en modo local, así que entiendo preguntas simples. Prueba con:\n"
             "- «resumen de la cartera»\n"
             "- «¿a quién llamo primero hoy?» o «lista al día»\n"
+            "- «¿quiénes vencen mañana?»\n"
             "- «explica UNI0084» o «mensaje UNI0084»\n"
             "- «¿qué motivos se repiten más?»\n"
             "- «¿cómo evitamos que caigan en mora?»\n"
             "- «simula cupo 25%»"
         )
+
+
+def _elegir_proveedor() -> str | None:
+    """Usa COMPA_PROVEEDOR si está definido; si no, la primera clave disponible."""
+    elegido = os.getenv("COMPA_PROVEEDOR", "").strip().lower()
+    claves = {"anthropic": os.getenv("ANTHROPIC_API_KEY"), "gemini": os.getenv("GEMINI_API_KEY")}
+    if elegido in claves:
+        return elegido if claves[elegido] else None
+    return next((p for p, clave in claves.items() if clave), None)
 
 
 def _texto_resumen(r: dict[str, Any]) -> str:
@@ -142,6 +224,18 @@ def _texto_motivos(motivos: dict[str, int]) -> str:
         return "No hay alertas esta semana."
     lineas = "\n".join(f"- {c} casos: {m}" for m, c in motivos.items())
     return f"Estos son los motivos que más se repiten en la cola:\n{lineas}"
+
+
+def _texto_vencimientos(r: dict[str, Any]) -> str:
+    if "error" in r:
+        return r["error"]
+    if not r["contratos"]:
+        return f"No hay contratos en alerta que venzan hasta el {r['vencen_hasta']}."
+    lineas = "\n".join(
+        f"- **{c['codigo_unidad']}** ({c['nivel_riesgo']}, {round((c['probabilidad_atraso'] or 0) * 100)} %): {c['gestion']}. {c['motivo_principal']}"
+        for c in r["contratos"]
+    )
+    return f"Vencen hasta el {r['vencen_hasta']} ({len(r['contratos'])} contratos en alerta):\n{lineas}"
 
 
 def _texto_prevencion(plan: dict[str, Any]) -> str:

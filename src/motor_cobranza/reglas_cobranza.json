@@ -164,7 +164,7 @@
       },
       "cuota_flexible": {
         "nombre": "Cuota flexible",
-        "texto": "Sus ingresos suben y bajan: ofrecerle abonos más pequeños en sus mejores días en lugar de un solo pago.",
+        "texto": "Bajó su actividad varios días: ofrecerle abonos más pequeños en sus mejores días en lugar de un solo pago.",
         "hallazgo": "Se ofrece cuando baja su actividad. La variabilidad del kilometraje por sí sola no mostró relación con el atraso."
       },
       "reprogramar_antes": {

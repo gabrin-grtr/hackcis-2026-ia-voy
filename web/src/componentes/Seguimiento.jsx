@@ -4,9 +4,9 @@ import { AnimatePresence, motion } from 'motion/react'
 export const ESTADOS_CASO = {
   pendiente: { nombre: 'Pendiente', color: 'var(--color-niebla)' },
   contactado: { nombre: 'Contactado', color: 'var(--color-azul)' },
-  acuerdo: { nombre: 'Con acuerdo', color: 'var(--color-taxi)' },
+  acuerdo: { nombre: 'Con acuerdo', color: 'var(--color-turquesa)' },
   sin_respuesta: { nombre: 'Sin respuesta', color: 'var(--color-coral)' },
-  cerrado: { nombre: 'Cerrado', color: 'var(--color-turquesa)' },
+  cerrado: { nombre: 'Cerrado', color: '#5A6578' },
 }
 
 const ACCIONES = {
@@ -43,7 +43,7 @@ export default function ControlSeguimiento({ caso, onCambiar }) {
   }
 
   return (
-    <div className="rounded-2xl bg-black/15 p-4 ring-1 ring-white/8">
+    <div className="rounded-lg bg-fondo p-4 ring-1 ring-linea">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold">Seguimiento del caso</h3>
         <EtiquetaEstado estado={estado} />
@@ -54,7 +54,7 @@ export default function ControlSeguimiento({ caso, onCambiar }) {
         value={nota}
         onChange={(e) => setNota(e.target.value)}
         placeholder="Nota opcional, por ejemplo: pagará el jueves"
-        className="mt-3 w-full rounded-xl bg-white/6 px-3 py-2 text-sm placeholder:text-niebla/70 outline-none ring-1 ring-white/10 focus:ring-taxi"
+        className="mt-3 w-full rounded-xl bg-fondo px-3 py-2 text-sm placeholder:text-niebla outline-none ring-1 ring-linea focus:ring-taxi"
       />
       <div className="mt-3 flex flex-wrap gap-2">
         {ACCIONES[estado].map(([destino, texto]) => (
@@ -64,8 +64,8 @@ export default function ControlSeguimiento({ caso, onCambiar }) {
             onClick={() => cambiar(destino)}
             className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${
               destino === 'cerrado' || destino === 'contactado' || destino === 'acuerdo'
-                ? 'bg-taxi text-noche'
-                : 'ring-1 ring-white/25 hover:bg-white/10'
+                ? 'bg-marca text-white'
+                : 'ring-1 ring-[#C9D1DC] hover:bg-fondo'
             }`}
           >
             {texto}
@@ -74,7 +74,7 @@ export default function ControlSeguimiento({ caso, onCambiar }) {
       </div>
       <AnimatePresence initial={false}>
         {caso?.eventos?.length > 0 && (
-          <motion.ol initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mt-4 space-y-2 border-l border-white/15 pl-4">
+          <motion.ol initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mt-4 space-y-2 border-l border-linea pl-4">
             {[...caso.eventos].reverse().map((ev, i) => (
               <li key={`${ev.fecha}-${i}`} className="relative text-sm">
                 <span className="absolute top-1.5 -left-[1.3rem] size-2 rounded-full" style={{ background: ESTADOS_CASO[ev.estado]?.color }} />

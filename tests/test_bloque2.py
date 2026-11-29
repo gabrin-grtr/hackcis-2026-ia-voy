@@ -175,3 +175,70 @@ def test_agente_responde_en_local_si_falla_la_ia(entrada, reglas):
     agente._cliente = ClienteRoto()
     respuesta = agente.preguntar("resumen")
     assert "modo local" in respuesta and "contratos para gestionar" in respuesta
+
+
+def test_proximos_vencimientos(entrada, reglas):
+    caja = CajaHerramientas(entrada, reglas)
+    r = caja.proximos_vencimientos(1)
+    assert r["contratos"] and all(c["fecha_esperada"] <= r["vencen_hasta"] for c in r["contratos"])
+    agente = AgenteCompa(caja)
+    agente._cliente = None
+    assert "Vencen hasta" in agente.preguntar("¿Quiénes vencen mañana su pago?")
+
+
+def test_ia_desactivable(entrada, reglas, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "clave-de-prueba")
+    agente = AgenteCompa(CajaHerramientas(entrada, reglas), permitir_ia=False)
+    assert agente.modo == "local"
+
+
+def test_agente_con_gemini_usa_herramientas(entrada, reglas, monkeypatch):
+    from types import SimpleNamespace as NS
+
+    class ModelosFalsos:
+        def __init__(self):
+            self.llamadas = 0
+
+        def generate_content(self, model, contents, config):
+            self.llamadas += 1
+            if self.llamadas == 1:
+                llamada = NS(name="resumen", args={}, id="g1")
+                return NS(function_calls=[llamada], candidates=[NS(content=contents[-1])], text=None)
+            respuesta_herramienta = contents[-1].parts[0].function_response
+            assert respuesta_herramienta.name == "resumen" and "alertas_en_cupo" in respuesta_herramienta.response["resultado"]
+            return NS(function_calls=None, candidates=[], text="Hay alertas para revisar.")
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "clave-de-prueba")
+    agente = AgenteCompa(CajaHerramientas(entrada, reglas))
+    assert agente.proveedor == "gemini" and agente.modo == "IA"
+    agente._cliente = NS(models=ModelosFalsos())
+    assert agente.preguntar("¿Cómo está la cartera?") == "Hay alertas para revisar."
+
+
+def test_gemini_reintenta_y_usa_modelo_de_respaldo(entrada, reglas, monkeypatch):
+    from types import SimpleNamespace as NS
+
+    class Saturado(Exception):
+        code = 503
+
+    class Modelos:
+        def __init__(self):
+            self.usados = []
+
+        def generate_content(self, model, contents, config):
+            self.usados.append(model)
+            if model == "principal":
+                raise Saturado("alta demanda")
+            return NS(function_calls=None, candidates=[], text="Respuesta del respaldo.")
+
+    monkeypatch.setattr("src.agente_compa.agente.time.sleep", lambda s: None)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "clave-de-prueba")
+    monkeypatch.setenv("GEMINI_MODELO", "principal")
+    monkeypatch.setenv("GEMINI_MODELO_RESPALDO", "respaldo")
+    agente = AgenteCompa(CajaHerramientas(entrada, reglas))
+    modelos = Modelos()
+    agente._cliente = NS(models=modelos)
+    assert agente.preguntar("hola") == "Respuesta del respaldo."
+    assert modelos.usados == ["principal"] * 3 + ["respaldo"]

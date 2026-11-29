@@ -133,7 +133,7 @@ function Burbuja({ de, children }) {
     >
       <div
         className={`max-w-[85%] px-3 py-2 text-[13.5px] leading-snug shadow-sm ${
-          esCompa ? 'rounded-2xl rounded-tl-sm bg-white text-[#13233F]' : 'rounded-2xl rounded-tr-sm bg-[#FFD23F] font-medium text-[#13233F]'
+          esCompa ? 'rounded-2xl rounded-tl-sm bg-white text-[#13233F]' : 'rounded-2xl rounded-tr-sm bg-[#0B1FA0] font-medium text-white'
         }`}
       >
         {children}
@@ -197,10 +197,10 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
           id="conductor"
           value={clave}
           onChange={(e) => setClave(e.target.value)}
-          className="mt-2 w-full rounded-2xl bg-white/8 px-4 py-3 font-semibold ring-1 ring-white/15 outline-none focus:ring-taxi"
+          className="mt-2 w-full rounded-lg bg-fondo px-4 py-3 font-semibold ring-1 ring-linea outline-none focus:ring-taxi"
         >
           {conMensaje.map((a) => (
-            <option key={claveAlerta(a)} value={claveAlerta(a)} className="bg-noche">
+            <option key={claveAlerta(a)} value={claveAlerta(a)}>
               {a.codigo_unidad}: {a.gestion} ({Math.round(a.probabilidad_atraso * 100)} %)
             </option>
           ))}
@@ -208,7 +208,7 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
 
         <p className="mt-3 text-xs text-niebla">Simulación: en la operación real, el mensaje sale recién cuando el analista lo aprueba en el panel.</p>
 
-        <div className="mt-6 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10">
+        <div className="mt-6 rounded-lg bg-fondo p-4 ring-1 ring-linea">
           <p className="text-sm font-semibold">Lo que ve el analista</p>
           <p className="mt-1 text-sm text-niebla">
             {acuerdos[clave] ? (
@@ -225,11 +225,11 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
         )}
       </div>
 
-      <div className="mx-auto w-[22rem] max-w-full rounded-[2.8rem] bg-[#0A1430] p-3 shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)] ring-1 ring-white/15">
+      <div className="mx-auto w-[22rem] max-w-full rounded-[2.8rem] bg-[#0A1430] p-3 shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)] ring-1 ring-linea">
         <div className="relative flex h-[40rem] flex-col overflow-hidden rounded-[2.2rem] bg-[#EEF2F7]">
           <div className="absolute top-2 left-1/2 z-10 h-6 w-28 -translate-x-1/2 rounded-full bg-[#0A1430]" />
           <header className="flex items-center gap-3 bg-[#13233F] px-4 pt-10 pb-3 text-white">
-            <span className="grid size-10 place-items-center rounded-full bg-white/10"><Mascota estado="tranquilo" tamano={34} /></span>
+            <span className="grid size-10 place-items-center rounded-full bg-gris-claro"><Mascota estado="tranquilo" tamano={34} /></span>
             <div>
               <p className="font-semibold leading-tight">Compa de Millennium</p>
               <p className="text-xs text-white/60">{escribiendo ? 'escribiendo…' : 'en línea'}</p>
@@ -271,7 +271,7 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
                 <button
                   key={o.id}
                   onClick={() => elegir(o)}
-                  className="w-full rounded-xl bg-[#13233F]/5 px-3 py-2.5 text-left text-sm font-semibold text-[#13233F] ring-1 ring-[#13233F]/10 transition-colors hover:bg-[#FFD23F]/40"
+                  className="w-full rounded-xl bg-[#13233F]/5 px-3 py-2.5 text-left text-sm font-semibold text-[#13233F] ring-1 ring-[#13233F]/10 transition-colors hover:bg-[#E8EDFB]"
                 >
                   {o.texto}
                 </button>

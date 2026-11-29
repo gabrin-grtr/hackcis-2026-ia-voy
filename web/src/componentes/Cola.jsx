@@ -23,7 +23,7 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acu
           <h2 id="titulo-cola" className="font-display text-2xl font-semibold">Cola del día</h2>
           <p className="text-sm text-niebla">Ordenada por prioridad de atención.</p>
         </div>
-        <div className="flex rounded-full bg-white/5 p-1 ring-1 ring-white/10" role="tablist" aria-label="Filtrar cola">
+        <div className="flex rounded-full bg-fondo p-1 ring-1 ring-linea" role="tablist" aria-label="Filtrar cola">
           {FILTROS.map((f) => (
             <button
               key={f}
@@ -31,7 +31,7 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acu
               aria-selected={filtro === f}
               onClick={() => onFiltro(f)}
               className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
-                filtro === f ? 'bg-tinta text-noche font-semibold' : 'text-niebla hover:text-tinta'
+                filtro === f ? 'bg-tinta text-white font-semibold' : 'text-niebla hover:text-tinta'
               }`}
             >
               {f}
@@ -42,7 +42,7 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acu
 
       <ol className="barra-scroll -mr-2 max-h-[38rem] space-y-1 overflow-y-auto pr-2">
         {vista.length === 0 && (
-          <li className="rounded-xl p-6 text-center text-niebla ring-1 ring-white/10">No hay contratos con este filtro.</li>
+          <li className="rounded-xl p-6 text-center text-niebla ring-1 ring-linea">No hay contratos con este filtro.</li>
         )}
         {vista.map((a) => {
           const clave = claveAlerta(a)
@@ -54,7 +54,7 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acu
                 style={{ opacity: seguimiento[clave]?.estado === 'cerrado' ? 0.55 : 1 }}
                 aria-current={activa}
                 className={`group grid w-full grid-cols-[2.2rem_auto_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
-                  activa ? 'bg-white/12 ring-1 ring-white/25' : 'hover:bg-white/6'
+                  activa ? 'bg-gris-claro ring-1 ring-[#C9D1DC]' : 'hover:bg-fondo'
                 }`}
               >
                 <span className="font-display text-sm text-niebla tabular-nums">{a.orden_atencion}</span>
@@ -75,7 +75,7 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acu
                     <span className="block text-right font-display text-base font-semibold tabular-nums" style={{ color: COLOR_NIVEL[a.nivel_riesgo] }}>
                       {porcentaje(a.probabilidad_atraso)}
                     </span>
-                    <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/10">
+                    <span className="mt-1 block h-1 overflow-hidden rounded-full bg-gris-claro">
                       <span className="block h-full rounded-full" style={{ width: porcentaje(a.probabilidad_atraso).replace(' ', ''), background: COLOR_NIVEL[a.nivel_riesgo] }} />
                     </span>
                   </span>

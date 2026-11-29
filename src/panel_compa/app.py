@@ -29,7 +29,7 @@ from src.panel_compa.estilos import CSS, cifras, cuadro_capacidad_voluntad, plac
 
 load_dotenv(RAIZ / ".env")
 
-st.set_page_config(page_title="Compa, cobranzas Millennium", page_icon="🛵", layout="wide")
+st.set_page_config(page_title="Compa, cobranzas Millennium", layout="wide")
 st.markdown(CSS, unsafe_allow_html=True)
 
 
@@ -214,7 +214,7 @@ with pestana_chat:
             pregunta = sugerencia
 
     for mensaje in st.session_state.chat:
-        with st.chat_message(mensaje["rol"], avatar="🛵" if mensaje["rol"] == "assistant" else None):
+        with st.chat_message(mensaje["rol"]):
             st.markdown(mensaje["texto"])
 
     escrito = st.chat_input("Pregúntale a Compa, por ejemplo: ¿por qué está en alerta UNI0035?")

@@ -71,7 +71,14 @@ class Estado:
     def cargar(self, entrada: pd.DataFrame) -> None:
         self.entrada = entrada
         self.caja = CajaHerramientas(entrada, self.reglas)
-        self.agente = AgenteCompa(self.caja)
+        self.agente = AgenteCompa(self.caja, permitir_ia=self.ia_permitida)
+
+    @property
+    def ia_permitida(self) -> bool:
+        """Con datos reales, la IA externa solo se usa si el equipo lo autoriza explícitamente en .env."""
+        if self.origen == "datos de demostración":
+            return True
+        return os.getenv("COMPA_IA_CON_DATOS_REALES", "no").strip().lower() in ("si", "sí", "true", "1")
 
 
 estado = Estado()
@@ -88,6 +95,7 @@ def cartera_json(gestion: pd.DataFrame, origen: str, modo: str, reglas: dict[str
         "seguimiento": seguimiento or {},
         "origen": origen,
         "modo_agente": modo,
+        "ia_bloqueada_por_datos_reales": modo == "local" and origen != "datos de demostración" and bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("GEMINI_API_KEY")),
         "cupo": reglas["cupo"]["fraccion_prioritaria"],
         "resumen": resumen_cartera(gestion),
         "alertas": _registros(alertas),
@@ -109,10 +117,10 @@ async def cargar(archivo: UploadFile = File(...)) -> dict[str, Any]:
         else:
             df = pd.read_csv(io.BytesIO(contenido))
         estado.completa = df
+        estado.origen = archivo.filename
         estado.cargar(df)
     except (ValueError, KeyError) as error:
         raise HTTPException(status_code=400, detail=f"No se pudo leer el archivo: {error}") from error
-    estado.origen = archivo.filename
     return cartera()
 
 
