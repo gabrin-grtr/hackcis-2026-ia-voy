@@ -9,6 +9,7 @@ import ChatCompa from './componentes/ChatCompa.jsx'
 import Simulador from './componentes/Simulador.jsx'
 import Mascota from './componentes/Mascota.jsx'
 import Prevencion from './componentes/Prevencion.jsx'
+import Puntualidad from './componentes/Puntualidad.jsx'
 import CelularConductor from './componentes/CelularConductor.jsx'
 import PerfilVehiculo from './componentes/PerfilVehiculo.jsx'
 import { ESTADOS_CASO } from './componentes/Seguimiento.jsx'
@@ -54,7 +55,7 @@ function ResumenSeguimiento({ alertas, seguimiento }) {
         {['contactado', 'acuerdo', 'sin_respuesta', 'cerrado'].map((e) => (
           <li key={e} className="flex items-center gap-1.5 text-niebla">
             <span className="size-2 rounded-full" style={{ background: ESTADOS_CASO[e].color }} />
-            <motion.b key={conteo[e]} initial={{ scale: 1.4 }} animate={{ scale: 1 }} className="text-sm text-tinta">{conteo[e]}</motion.b>
+            <motion.b key={conteo[e]} initial={{ scale: 1.2 }} animate={{ scale: 1 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} className="text-sm text-tinta">{conteo[e]}</motion.b>
             {ESTADOS_CASO[e].nombre.toLowerCase()}
           </li>
         ))}
@@ -214,7 +215,7 @@ export default function App() {
             <motion.h1
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
+              transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
               className="font-display text-4xl font-extrabold leading-[1.08] text-tinta sm:text-5xl lg:text-[3.4rem]"
             >
               <span className=""><Contador valor={total} /> conductores</span> necesitan una llamada antes de su próxima cuota.
@@ -232,7 +233,7 @@ export default function App() {
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.2, duration: 0.5 }}
+                transition={{ delay: 0.35, duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
                 className="mt-8 flex items-end gap-3"
               >
                 <Mascota estado="tranquilo" tamano={72} className="shrink-0" />
@@ -252,18 +253,19 @@ export default function App() {
               </motion.div>
             )}
           </div>
-          <div className="rounded-xl bg-fondo p-5">
-            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-display text-xl font-bold">Radar de la semana</h2>
-              <p className="text-xs text-niebla">Más cerca del centro, más riesgo. Haz clic en un punto para ver su perfil.</p>
+          <div className="banda rounded-2xl p-5 text-white sm:p-6">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-display text-2xl font-bold">Radar de la semana</h2>
+              <p className="text-xs text-white/70">Al centro, el mayor riesgo. Toca un punto para ver su perfil.</p>
             </div>
             <Radar alertas={alertas} seleccion={seleccion} seguimiento={seguimiento} onSeleccionar={(clave) => { setSeleccion(clave); setPerfilDe(clave) }} />
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-[#D3D9E1] pt-3 text-xs text-niebla">
-              <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-coral" />Crítico</li>
-              <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-ambar" />Alto</li>
-              <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-turquesa" />Preventivo</li>
-              <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full ring-2 ring-niebla" />Anillo: venía al día</li>
-              <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#AAB3C2]" />Caso cerrado</li>
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-4 text-xs text-white/80">
+              <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-[#FF6B5E] ring-[1.5px] ring-white" />Crítico</li>
+              <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-[#FFB547] ring-[1.5px] ring-white" />Alto</li>
+              <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-[#3DDC97] ring-[1.5px] ring-white" />Preventivo</li>
+              <li className="flex items-center gap-1.5"><span className="size-3 rounded-full ring-[2.5px] ring-[#3DDC97]" />Venía al día</li>
+              <li className="flex items-center gap-1.5"><span className="size-3 rounded-full border-[1.8px] border-dashed border-[#85C8FF]" />Contactado</li>
+              <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-[#7D88AD]" />Cerrado</li>
             </ul>
           </div>
         </section>
@@ -304,6 +306,10 @@ export default function App() {
           <Prevencion porMedida={datos.resumen.por_medida} catalogo={datos.prevencion} total={total} />
         </div>
 
+        <div className="py-12">
+          <Puntualidad alertas={alertas} />
+        </div>
+
         <div className="py-8">
           <Simulador enLinea={datos.enLinea} cupoVigente={datos.cupo} onAplicado={recargar} />
         </div>
@@ -329,7 +335,6 @@ export default function App() {
 
       <motion.button
         onClick={() => setChatAbierto((v) => !v)}
-        whileTap={{ scale: 0.96 }}
         className="fixed right-4 bottom-6 z-50 flex w-24 flex-col items-center gap-1 rounded-2xl bg-white py-3 text-xs font-bold text-marca shadow-[0_6px_24px_rgba(7,15,63,.14)] sm:right-6"
         aria-expanded={chatAbierto}
       >

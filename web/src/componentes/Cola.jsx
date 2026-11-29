@@ -53,7 +53,7 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acu
                 onClick={() => onSeleccionar(clave)}
                 style={{ opacity: seguimiento[clave]?.estado === 'cerrado' ? 0.55 : 1 }}
                 aria-current={activa}
-                className={`group grid w-full grid-cols-[2.2rem_auto_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                className={`group grid w-full grid-cols-[2.2rem_auto_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-left active:scale-[0.99] ${
                   activa ? 'bg-gris-claro ring-1 ring-[#C9D1DC]' : 'hover:bg-fondo'
                 }`}
               >

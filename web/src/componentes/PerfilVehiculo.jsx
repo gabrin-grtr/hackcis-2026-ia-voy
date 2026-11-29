@@ -198,11 +198,12 @@ export default function PerfilVehiculo({ alerta, enLinea, caso, onCambiarSeguimi
   const motivos = useMemo(() => [alerta.motivo_principal, ...String(alerta.otros_motivos || '').split(' | ')].filter(Boolean), [alerta])
 
   return (
-    <motion.div className="fixed inset-0 z-[60] flex justify-end bg-[#070F3F]/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onCerrar}>
+    <motion.div className="fixed inset-0 z-[60] flex justify-end bg-[#070F3F]/40" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.3 } }} exit={{ opacity: 0, transition: { duration: 0.2 } }} onClick={onCerrar}>
       <motion.aside
         role="dialog" aria-modal="true" aria-label={`Perfil de ${alerta.codigo_unidad}`}
-        initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 60, opacity: 0 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+        initial={{ transform: 'translateX(100%)' }}
+        animate={{ transform: 'translateX(0%)', transition: { duration: 0.4, ease: [0.32, 0.72, 0, 1] } }}
+        exit={{ transform: 'translateX(100%)', transition: { duration: 0.25, ease: [0.32, 0.72, 0, 1] } }}
         onClick={(e) => e.stopPropagation()}
         className="panel barra-scroll h-full w-full max-w-5xl overflow-y-auto p-5 sm:p-8"
       >

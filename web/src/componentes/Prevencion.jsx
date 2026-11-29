@@ -26,11 +26,12 @@ export default function Prevencion({ porMedida = {}, catalogo = {}, total }) {
               </div>
               <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-gris-claro">
                 <motion.span
-                  className="block h-full rounded-full bg-turquesa"
-                  initial={{ width: 0 }}
-                  whileInView={{ width: `${(n / maximo) * 100}%` }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+                  className="block h-full origin-left rounded-full bg-turquesa"
+                  style={{ width: `${(n / maximo) * 100}%` }}
+                  initial={{ scaleX: 0 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true, margin: '-80px' }}
+                  transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
                 />
               </span>
               <span className="mt-2 block text-xs text-niebla">{catalogo[codigo].hallazgo}</span>

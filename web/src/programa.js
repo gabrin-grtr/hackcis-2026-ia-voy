@@ -1,0 +1,191 @@
+// Programa "Dueño puntual": lo que motiva al conductor a pagar a tiempo.
+// Los montos son supuestos editables: los datos del reto no traen precio, tasa ni plazo.
+
+import { claveAlerta } from './componentes/comunes.jsx'
+
+export const SUPUESTOS = {
+  precio: 9000, // soles financiados por moto
+  tea: 0.45, // tasa efectiva anual
+  plazo: 104, // cuotas semanales
+  costoAtraso: 90, // soles que cuesta gestionar un atraso de 7 o más días (llamadas, visita, capital inmovilizado)
+  premioMantenimiento: 120, // soles
+}
+
+// Comodín: se gana con puntualidad, no se compra. La semana que se usa, el conductor paga
+// la mitad y el resto se reparte en las cuotas siguientes (no se manda al final del plazo).
+export const COMODIN = { cadaCuotas: 13, maximo: 2, repartirEn: 4 }
+
+// Hitos de racha (cuotas puntuales seguidas). La tasa baja de verdad, pero al conductor
+// se le muestra en soles y en premios concretos, que se notan más que un punto de tasa.
+export const HITOS = [
+  { cuotas: 6, tipo: 'tasa', puntos: 1, titulo: 'Tu tasa baja 1 punto' },
+  { cuotas: 26, tipo: 'premio', titulo: 'Mantenimiento gratis' },
+  { cuotas: 52, tipo: 'tasa', puntos: 2, titulo: 'Tu tasa baja 2 puntos más' },
+]
+
+export const NIVELES = [
+  { desde: 0, nombre: 'Arrancando' },
+  { desde: 6, nombre: 'Puntual' },
+  { desde: 26, nombre: 'Puntual de plata' },
+  { desde: 52, nombre: 'Puntual de oro' },
+]
+
+const tasaSemanal = (tea) => (1 + tea) ** (1 / 52) - 1
+
+// Cronograma francés semanal; al cambiar la tasa se recalcula la cuota sobre el saldo.
+export function cronograma(precio, tea, plazo, cambios = {}) {
+  let saldo = precio
+  let t = tea
+  let interes = 0
+  const cuotas = []
+  for (let s = 1; s <= plazo; s += 1) {
+    if (cambios[s] !== undefined) t = cambios[s]
+    const i = tasaSemanal(t)
+    const restantes = plazo - s + 1
+    const cuota = i === 0 ? saldo / restantes : (saldo * i) / (1 - (1 + i) ** -restantes)
+    const pagoInteres = saldo * i
+    interes += pagoInteres
+    saldo -= cuota - pagoInteres
+    cuotas.push(cuota)
+  }
+  return { interes, cuotas }
+}
+
+function cambiosPorHitos(tea, hitos) {
+  const cambios = {}
+  let t = tea
+  hitos.filter((h) => h.tipo === 'tasa').forEach((h) => {
+    t -= h.puntos / 100
+    cambios[h.cuotas + 1] = t
+  })
+  return cambios
+}
+
+export function economia(s = SUPUESTOS, hitos = HITOS) {
+  const base = cronograma(s.precio, s.tea, s.plazo)
+  const premio = cronograma(s.precio, s.tea, s.plazo, cambiosPorHitos(s.tea, hitos))
+  const ahorroTasa = base.interes - premio.interes
+  const premios = hitos.filter((h) => h.tipo === 'premio' && h.cuotas <= s.plazo).length * s.premioMantenimiento
+  const costo = ahorroTasa + premios
+  const cuota = base.cuotas[0]
+  return {
+    cuota,
+    interesBase: base.interes,
+    ahorroTasa,
+    premios,
+    costo,
+    ahorroSemanalTasa: ahorroTasa / Math.max(1, s.plazo - (hitos.find((h) => h.tipo === 'tasa')?.cuotas ?? 0)),
+    cuotasEquivalentes: costo / cuota,
+    atrasosParaCubrir: costo / Math.max(1, s.costoAtraso),
+  }
+}
+
+function hash(texto) {
+  let h = 2166136261
+  for (const c of texto) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  return (h >>> 0) / 4294967295
+}
+
+// Estado del conductor en el programa. En la demo la racha se estima con el carril del
+// contrato; en producción sale del historial de pagos del Bloque 1.
+export function estadoConductor(alerta, s = SUPUESTOS) {
+  const cuota = Math.max(1, Number(alerta.num_cuota) || 1)
+  const pagadas = Math.min(s.plazo, cuota - 1)
+  const alDia = String(alerta.carril_cliente).toLowerCase().startsWith('al d')
+  const racha = alDia ? pagadas : Math.min(pagadas, Math.floor(hash(claveAlerta(alerta)) * 4))
+  const fecha = new Date(`${alerta.fecha_esperada}T12:00:00`)
+  const fechaDueno = Number.isNaN(fecha.getTime()) ? null : new Date(fecha.getTime() + (s.plazo - cuota) * 7 * 86400000)
+  const siguiente = HITOS.find((h) => h.cuotas > racha) ?? null
+  const nivel = [...NIVELES].reverse().find((n) => racha >= n.desde)
+  const ultimas = Array.from({ length: 8 }, (_, i) => {
+    const atras = 8 - i // cuántas cuotas atrás
+    if (atras > pagadas) return null
+    if (atras <= racha) return true
+    if (atras === racha + 1) return false // la cuota que cortó la racha
+    return hash(`${claveAlerta(alerta)}-${atras}`) > 0.35
+  })
+  const { cuotas } = cronograma(s.precio, s.tea, s.plazo)
+  const cuotaSemanal = cuotas[Math.min(cuotas.length - 1, cuota - 1)]
+  return {
+    cuota,
+    pagadas,
+    avance: pagadas / s.plazo,
+    restantes: s.plazo - pagadas,
+    fechaDueno,
+    racha,
+    siguiente,
+    faltan: siguiente ? siguiente.cuotas - racha : 0,
+    nivel,
+    ultimas,
+    cuotaSemanal,
+    abonoDiario: Math.ceil(cuotaSemanal / 6),
+    comodines: Math.min(COMODIN.maximo, Math.floor(racha / COMODIN.cadaCuotas)),
+    proximoComodin: COMODIN.cadaCuotas - (racha % COMODIN.cadaCuotas),
+    mitad: Math.ceil(cuotaSemanal / 2),
+    recargo: Math.ceil(cuotaSemanal / 2 / COMODIN.repartirEn),
+    hitosLogrados: HITOS.filter((h) => racha >= h.cuotas),
+  }
+}
+
+// Lo que lleva abonado esta semana. En la demo se estima; en producción sale de los pagos parciales.
+export function abonadoSemana(alerta, e = estadoConductor(alerta)) {
+  const dias = Math.floor(hash(`${claveAlerta(alerta)}-alcancia`) * 5)
+  return Math.min(e.cuotaSemanal, dias * e.abonoDiario)
+}
+
+// Frases concretas con los datos del conductor, nunca citas genéricas ni ubicaciones.
+export function frasesDelDia(alerta) {
+  const e = estadoConductor(alerta)
+  const abonado = abonadoSemana(alerta, e)
+  const frases = []
+  if (e.siguiente && e.faltan <= 6) frases.push(`Te ${e.faltan === 1 ? 'falta 1 cuota' : `faltan ${e.faltan} cuotas`} a tiempo para: ${e.siguiente.titulo.toLowerCase()}. Esta semana cuenta.`)
+  if (abonado < e.cuotaSemanal) frases.push(`Llevas ${soles(abonado)} de ${soles(e.cuotaSemanal)} esta semana. Con ${soles(e.abonoDiario)} hoy llegas a ${soles(Math.min(e.cuotaSemanal, abonado + e.abonoDiario))}.`)
+  if (e.racha >= 2) frases.push(`Llevas ${e.racha} cuotas puntuales seguidas. Mantén la racha esta semana.`)
+  if (alerta.mejor_dia_pago) frases.push(`Tu mejor día suele ser el ${alerta.mejor_dia_pago}. Si ese día apartas ${soles(e.abonoDiario * 2)}, la semana se cubre más rápido.`)
+  if (e.comodines < COMODIN.maximo && e.proximoComodin <= 4) frases.push(`En ${e.proximoComodin} cuotas puntuales ganas un comodín para cualquier imprevisto.`)
+  if (e.avance >= 0.5) frases.push(`Ya pagaste ${e.pagadas} cuotas: pasaste la mitad del camino para que la moto sea tuya.`)
+  if (!frases.length) frases.push(`Tu cuota de ${soles(e.cuotaSemanal)} se completa con ${soles(e.abonoDiario)} al día.`)
+  return frases
+}
+
+export const soles = (n) => `S/ ${Math.round(n).toLocaleString('es-PE')}`
+
+// Evidencia que respalda cada idea, para el panel y el pitch.
+export const EVIDENCIA = [
+  {
+    idea: 'Camino a ser dueño',
+    texto: 'El conductor ve qué parte de la moto ya es suya y cuándo será dueño.',
+    fuente: 'Tugende (Uganda): "maneja para ser dueño", 5,000 conductores ya pagaron su moto. M-KOPA usa el mismo modelo.',
+    url: 'https://impactalpha.com/?p=83153',
+  },
+  {
+    idea: 'Racha con premio seguro',
+    texto: 'Cada racha de cuotas puntuales baja la tasa o da un mantenimiento gratis. Nada de sorteos.',
+    fuente: 'Bajar la tasa tras 3 pagos puntuales redujo los atrasos en créditos de auto (Collins y otros, 2018). Los sorteos no cambiaron la conducta (Burke, 2021).',
+    url: 'https://ideas.repec.org/a/bla/jconsa/v52y2018i1p197-208.html',
+  },
+  {
+    idea: 'Mensaje firmado por su asesora',
+    texto: 'El recordatorio llega con el nombre de quien lleva su caso, no de un bot.',
+    fuente: 'En Filipinas, los SMS solo mejoraron el pago cuando llevaban el nombre del asesor (Karlan, Morten y Zinman).',
+    url: 'https://behavioralpolicy.org/wp-content/uploads/2017/05/BSP_vol1is2_-Karlan.pdf',
+  },
+  {
+    idea: 'Alcancía diaria',
+    texto: 'Abonos pequeños por Yape o Plin cada día que llenan la cuota de la semana.',
+    fuente: 'M-KOPA y Watu cobran al ritmo en que gana el cliente; en India, cuotas más flexibles no subieron la mora (Field y Pande).',
+    url: 'https://m-kopa.com/impact',
+  },
+  {
+    idea: 'Aviso de imprevisto',
+    texto: 'Cada 13 cuotas puntuales gana un comodín (máximo 2). Si avisa antes, esa semana paga la mitad y el resto se reparte en las 4 siguientes, sin romper la racha.',
+    fuente: 'Casos de Watu en Uganda muestran que una emergencia familiar puede terminar en el retiro de la moto si no hay salida previa.',
+    url: 'https://globalpressjournal.com/?p=10062798',
+  },
+  {
+    idea: 'Niveles que abren puertas',
+    texto: 'Pagar bien sube de nivel y desbloquea beneficios, como préstamos para repuestos.',
+    fuente: 'Watu y M-KOPA usan el historial de pagos para dar acceso a más productos.',
+    url: 'https://the-star.co.ke/business/2026-05-28-asset-linked-loans-gain-ground-as-kenyans-escape-consumption-borrowing',
+  },
+]

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { CUADRANTES, Nivel, Placa, claveAlerta, cuadranteDe, porcentaje } from './comunes.jsx'
 import Mascota, { estadoPorCuadrante } from './Mascota.jsx'
 import ControlSeguimiento from './Seguimiento.jsx'
+import { SUPUESTOS, estadoConductor } from '../programa.js'
 
 const CONSEJO = {
   crisis: 'Este caso es urgente: no puede trabajar igual y ya venía atrasándose. Hablemos hoy.',
@@ -61,13 +62,12 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
   const medidas = String(alerta.medidas_preventivas || '').split(' | ').filter(Boolean)
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence initial={false}>
       <motion.aside
         key={claveAlerta(alerta)}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -8 }}
-        transition={{ duration: 0.25 }}
+        initial={{ opacity: 0.4 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
         className="panel rounded-xl p-6 lg:p-7"
         aria-live="polite"
       >
@@ -118,6 +118,18 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
             </ul>
           </div>
         )}
+
+        {(() => {
+          const pg = estadoConductor(alerta)
+          return (
+            <div className="mt-5 rounded-lg bg-marca-suave px-4 py-3 text-sm leading-relaxed">
+              <b>Dueño puntual:</b> va en la cuota {pg.cuota} de {SUPUESTOS.plazo} y lleva {pg.racha} {pg.racha === 1 ? 'cuota puntual' : 'cuotas puntuales'} seguidas.
+              {pg.siguiente
+                ? <> Recuérdale que le {pg.faltan === 1 ? 'falta 1 cuota' : `faltan ${pg.faltan} cuotas`} para: {pg.siguiente.titulo.toLowerCase()}.</>
+                : ' Ya ganó todos los premios: que no los pierda.'}
+            </div>
+          )
+        })()}
 
         {alerta.mensaje_conductor ? (
           <div className="mt-6">

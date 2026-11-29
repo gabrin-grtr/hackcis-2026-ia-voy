@@ -30,6 +30,13 @@ export default function ChatCompa({ abierto, onCerrar, enLinea, modo, iaBloquead
   const [texto, setTexto] = useState('')
   const [pensando, setPensando] = useState(false)
   const [modoActual, setModoActual] = useState(modo)
+
+  useEffect(() => {
+    if (!abierto) return undefined
+    const alPresionar = (e) => { if (e.key === 'Escape') onCerrar() }
+    window.addEventListener('keydown', alPresionar)
+    return () => window.removeEventListener('keydown', alPresionar)
+  }, [abierto, onCerrar])
   const fin = useRef(null)
 
   useEffect(() => { fin.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [mensajes, pensando])
@@ -61,10 +68,10 @@ export default function ChatCompa({ abierto, onCerrar, enLinea, modo, iaBloquead
         <motion.section
           role="dialog"
           aria-label="Conversación con Compa"
-          initial={{ opacity: 0, y: 24, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 24, scale: 0.98 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1, transition: { duration: 0.22, ease: [0.23, 1, 0.32, 1] } }}
+          exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15, ease: [0.23, 1, 0.32, 1] } }}
+          style={{ transformOrigin: 'bottom right' }}
           className="panel fixed right-4 bottom-24 z-40 flex h-[min(36rem,75vh)] w-[min(26rem,calc(100vw-2rem))] flex-col rounded-xl shadow-2xl sm:right-6"
         >
           <header className="flex items-center justify-between border-b border-linea px-5 py-4">

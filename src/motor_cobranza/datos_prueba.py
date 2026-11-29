@@ -26,7 +26,8 @@ def generar(n_contratos: int = 120, semanas: tuple[int, ...] = (45, 46), semilla
             filas.append({
                 "codigo_cliente": f"CLI{i:04d}",
                 "codigo_unidad": f"UNI{i:04d}",
-                "num_cuota": 10 + semana - semanas[0],
+                # Cada contrato va en una etapa distinta de su plazo (sin tocar la secuencia aleatoria).
+                "num_cuota": 2 + zlib.crc32(f"UNI{i:04d}".encode()) % 90 + semana - semanas[0],
                 "fecha_esperada": (lunes + pd.Timedelta(days=int(rng.integers(0, 7)))).date().isoformat(),
                 "semana_iso": semana,
                 "mod_prob_final_bloque1": prob,

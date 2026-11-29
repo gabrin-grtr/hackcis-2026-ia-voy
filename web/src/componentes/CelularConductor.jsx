@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import Mascota from './Mascota.jsx'
 import { claveAlerta } from './comunes.jsx'
+import { COMODIN, abonadoSemana, estadoConductor, frasesDelDia, soles } from '../programa.js'
 
 // Simulación de lo que recibe el conductor. Las propuestas quedan como solicitudes:
 // un asesor de Millennium las confirma antes de que cambien las condiciones del contrato.
@@ -12,6 +13,7 @@ function fechaCorta(iso) {
 }
 
 function opcionesPara(alerta) {
+  const programa = estadoConductor(alerta)
   const codigos = String(alerta.codigos_prevencion || '').split(',').filter(Boolean)
   const dia = alerta.mejor_dia_pago || 'sábado'
   const vence = fechaCorta(alerta.fecha_esperada)
@@ -27,10 +29,31 @@ function opcionesPara(alerta) {
     opciones.push({
       id: 'partes',
       texto: 'Pagar en 2 partes',
-      respuesta: `Listo. Te propongo pagar la mitad antes del ${vence} y la otra mitad el ${dia}, que es cuando mejor te va. Un asesor te lo confirma hoy.`,
+      respuesta: `Listo. Te propongo pagar la mitad antes del ${vence} y la otra mitad el ${dia}, que es cuando mejor te va. Te lo confirmo hoy.`,
       acuerdo: `Pidió pagar en 2 partes (segunda parte el ${dia})`,
     })
   }
+  if (codigos.includes('cuota_flexible') || alerta.capacidad_pago === 'Baja') {
+    opciones.push({
+      id: 'alcancia',
+      texto: 'Pagar de a pocos cada día',
+      respuesta: `Activé tu alcancía: ${soles(programa.abonoDiario)} al día por Yape o Plin. En 6 días tu cuota está completa y tu racha sigue.`,
+      acuerdo: `Activó la alcancía diaria (${soles(programa.abonoDiario)} por día)`,
+    })
+  }
+  opciones.push(programa.comodines > 0
+    ? {
+        id: 'imprevisto',
+        texto: `Tuve un imprevisto (usar comodín, tienes ${programa.comodines})`,
+        respuesta: `Gracias por avisar antes. Usamos 1 comodín: esta semana pagas ${soles(programa.mitad)} y lo que falta se suma a tus próximas ${COMODIN.repartirEn} cuotas (${soles(programa.recargo)} más cada una). Tu racha de ${programa.racha} cuotas sigue.`,
+        acuerdo: `Usó 1 comodín: paga ${soles(programa.mitad)} y reparte el resto en ${COMODIN.repartirEn} cuotas`,
+      }
+    : {
+        id: 'imprevisto',
+        texto: 'Tuve un imprevisto',
+        respuesta: `Gracias por avisar antes. Todavía no tienes comodín (lo ganas con ${programa.proximoComodin} cuotas puntuales más), pero te llamo hoy para ver cómo te ayudamos sin que te atrases.`,
+        acuerdo: 'Avisó un imprevisto antes del vencimiento (sin comodín disponible)',
+      })
   if (codigos.includes('reprogramar_antes')) {
     opciones.push({
       id: 'mover',
@@ -57,11 +80,41 @@ function opcionesPara(alerta) {
   }
   opciones.push({
     id: 'persona',
-    texto: 'Hablar con una persona',
-    respuesta: `Claro. Un asesor de Millennium te llamará ${alerta.momento_contacto ? alerta.momento_contacto.split(', ').slice(1).join(', ') : 'hoy'}.`,
+    texto: 'Hablar con Rosa',
+    respuesta: `Claro. Te llamo ${alerta.momento_contacto ? alerta.momento_contacto.split(', ').slice(1).join(', ') : 'hoy'}.`,
     acuerdo: 'Pidió hablar con un asesor',
   })
   return opciones
+}
+
+export const PREGUNTAS_SUGERIDAS = ['¿Cuánto pago y cuándo?', '¿Dónde pago?', '¿Cuántos comodines tengo?', '¿Cuándo será mía la moto?']
+const MAX_PREGUNTAS = 2
+
+// Respuestas simples con los datos de este conductor. Lo que no entiende pasa a la asesora.
+function responder(pregunta, alerta) {
+  const p = pregunta.toLowerCase()
+  const e = estadoConductor(alerta)
+  const vence = fechaCorta(alerta.fecha_esperada)
+  const tiene = (...palabras) => palabras.some((w) => p.includes(w))
+  if (tiene('comod', 'imprevist', 'emergencia')) {
+    return e.comodines > 0
+      ? `Tienes ${e.comodines} ${e.comodines === 1 ? 'comodín' : 'comodines'}. Si avisas antes del vencimiento, esa semana pagas ${soles(e.mitad)} y el resto se reparte en ${COMODIN.repartirEn} cuotas.`
+      : `Todavía no tienes comodín. Lo ganas con ${e.proximoComodin} cuotas puntuales más.`
+  }
+  if (tiene('dónde', 'donde', 'yape', 'plin', 'agente', 'cómo pago', 'como pago')) {
+    return 'Puedes pagar por Yape, Plin o en cualquier agente. Usa tu código de contrato como referencia y el pago se registra solo.'
+  }
+  if (tiene('cuánto', 'cuanto', 'debo', 'monto', 'cuota', 'cuándo pago', 'cuando pago', 'vence', 'fecha')) {
+    return `Tu cuota de esta semana es de ${soles(e.cuotaSemanal)} y vence el ${vence}. Si prefieres, con ${soles(e.abonoDiario)} al día la completas.`
+  }
+  if (tiene('mía', 'mia', 'dueño', 'dueno', 'termino', 'falta', 'acabo')) {
+    const mes = e.fechaDueno ? e.fechaDueno.toLocaleDateString('es-PE', { month: 'long', year: 'numeric' }) : 'pronto'
+    return `Ya llevas ${Math.round(e.avance * 100)} % de tu moto. Si sigues puntual, es tuya en ${mes}. Lo más cercano: ${e.siguiente ? `en ${e.faltan} cuotas, ${e.siguiente.titulo.toLowerCase()}` : 'ya ganaste todos los premios'}.`
+  }
+  if (tiene('premio', 'tasa', 'racha', 'nivel', 'mantenimiento')) {
+    return `Llevas ${e.racha} cuotas puntuales seguidas. ${e.siguiente ? `Te faltan ${e.faltan} para: ${e.siguiente.titulo.toLowerCase()}.` : 'Ya ganaste todos los premios.'}`
+  }
+  return null
 }
 
 function hablar(texto, alTerminar) {
@@ -123,6 +176,80 @@ function NotaDeVoz({ texto }) {
   )
 }
 
+const FRECUENCIAS = [['diario', 'Diario'], ['semanal', 'Semanal'], ['apagado', 'Apagado']]
+
+function MiMoto({ alerta, frecuencia, onFrecuencia }) {
+  const e = estadoConductor(alerta)
+  const abonado = abonadoSemana(alerta, e)
+  const mes = e.fechaDueno ? e.fechaDueno.toLocaleDateString('es-PE', { month: 'long', year: 'numeric' }) : 'pronto'
+  const vence = new Date(`${alerta.fecha_esperada}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric' })
+  return (
+    <div className="space-y-3 px-3 py-4">
+      <div className="rounded-2xl bg-[#0B1FA0] p-4 text-white shadow-sm">
+        <p className="text-[12px] text-white/70">Tu meta de esta semana</p>
+        <p className="mt-0.5 font-display text-[26px] font-bold leading-tight">{soles(abonado)} <span className="text-[17px] font-semibold text-white/70">de {soles(e.cuotaSemanal)}</span></p>
+        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/20">
+          <motion.div className="h-full origin-left rounded-full bg-[#85C8FF]" style={{ width: `${Math.max(3, (abonado / e.cuotaSemanal) * 100)}%` }}
+            initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }} />
+        </div>
+        <p className="mt-2 text-[12.5px] text-white/85">Vence el {vence}. Con {soles(e.abonoDiario)} al día la completas.</p>
+        {e.siguiente && (
+          <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-[12.5px]">
+            Si la pagas a tiempo, te {e.faltan === 1 ? 'falta 1 cuota' : `faltan ${e.faltan} cuotas`} para: <b>{e.siguiente.titulo.toLowerCase()}</b>.
+          </p>
+        )}
+      </div>
+
+      <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <div className="flex items-baseline justify-between">
+          <p className="text-[12px] text-[#5B6B82]">Tu racha</p>
+          <span className="rounded-full bg-[#E7EEFF] px-2 py-0.5 text-[11px] font-bold text-[#0B1FA0]">{e.nivel.nombre}</span>
+        </div>
+        <p className="font-display text-[20px] font-bold text-[#070F3F]">{e.racha} {e.racha === 1 ? 'cuota puntual' : 'cuotas puntuales'}</p>
+        <div className="mt-2 flex gap-1.5" aria-label="Últimas 8 cuotas">
+          {e.ultimas.map((ok, i) => (
+            <span key={i} className={`h-2 flex-1 rounded-full ${ok === null ? 'bg-[#EEF2F7]' : ok ? 'bg-[#067647]' : 'bg-[#FF6B5E]'}`} />
+          ))}
+        </div>
+        {e.hitosLogrados.length > 0 && (
+          <ul className="mt-2 space-y-1 text-[12px] text-[#067647]">
+            {e.hitosLogrados.map((h) => <li key={h.cuotas} className="flex items-center gap-1.5"><span aria-hidden="true">✓</span>{h.titulo}</li>)}
+          </ul>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl bg-white p-3 shadow-sm">
+          <p className="text-[11px] text-[#5B6B82]">Tu moto</p>
+          <p className="font-display text-lg font-bold text-[#070F3F]">{Math.round(e.avance * 100)} % tuya</p>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#E7EEFF]"><div className="h-full rounded-full bg-[#0B1FA0]" style={{ width: `${Math.max(3, e.avance * 100)}%` }} /></div>
+          <p className="mt-1.5 text-[11px] text-[#5B6B82]">Dueño en {mes}</p>
+        </div>
+        <div className="rounded-2xl bg-white p-3 shadow-sm">
+          <p className="text-[11px] text-[#5B6B82]">Comodines</p>
+          <p className="font-display text-lg font-bold text-[#070F3F]">{e.comodines} de {COMODIN.maximo}</p>
+          <p className="text-[11px] text-[#5B6B82]">
+            {e.comodines < COMODIN.maximo ? `Ganas otro con ${e.proximoComodin} cuotas puntuales más` : 'Tienes el máximo guardado'}
+          </p>
+        </div>
+      </div>
+
+      <div className="rounded-2xl bg-white p-3 shadow-sm">
+        <p className="text-[12px] font-semibold text-[#13233F]">Mensajes de ánimo</p>
+        <div className="mt-2 flex rounded-lg bg-[#EEF2F7] p-0.5" role="radiogroup" aria-label="Frecuencia de mensajes de ánimo">
+          {FRECUENCIAS.map(([id, nombre]) => (
+            <button key={id} role="radio" aria-checked={frecuencia === id} onClick={() => onFrecuencia(id)}
+              className={`flex-1 rounded-md py-1.5 text-[12px] font-semibold ${frecuencia === id ? 'bg-white text-[#0B1FA0] shadow-sm' : 'text-[#5B6B82]'}`}>
+              {nombre}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-[11px] text-[#5B6B82]">Un mensaje corto con tu avance. Lo cambias cuando quieras.</p>
+      </div>
+    </div>
+  )
+}
+
 function Burbuja({ de, children }) {
   const esCompa = de === 'compa'
   return (
@@ -150,11 +277,19 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
   const alerta = conMensaje.find((a) => claveAlerta(a) === clave)
   const [conversacion, setConversacion] = useState([])
   const [escribiendo, setEscribiendo] = useState(false)
+  const [pestana, setPestana] = useState('chat')
+  const [preguntando, setPreguntando] = useState(false)
+  const [frecuencias, setFrecuencias] = useState({})
+  const [hechas, setHechas] = useState(0)
+  const [borrador, setBorrador] = useState('')
   const pantalla = useRef(null)
 
   useEffect(() => {
     if (clave) onCambiarCaso?.(clave)
     setConversacion([])
+    setPestana('chat')
+    setPreguntando(false)
+    setHechas(0)
     setEscribiendo(true)
     const t = setTimeout(() => setEscribiendo(false), 900)
     return () => clearTimeout(t)
@@ -168,11 +303,39 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
     return <p className="text-niebla">No hay contratos con mensaje para el conductor esta semana.</p>
   }
 
-  const opciones = opcionesPara(alerta)
-  const elegida = conversacion.length > 0
+  // Diario solo para quien tiene alcancía activa o está a punto de un premio; el resto, semanal.
+  const sugerida = String(acuerdos[clave] || '').includes('alcancía') || estadoConductor(alerta).faltan <= 2 ? 'diario' : 'semanal'
+  const frecuencia = frecuencias[clave] ?? sugerida
+  const frases = frasesDelDia(alerta)
+  const frase = frases[new Date().getDate() % frases.length]
+  const opciones = [...opcionesPara(alerta)]
+  opciones.splice(opciones.length - 1, 0, { id: 'pregunta', texto: 'Tengo una pregunta' })
+  const elegida = conversacion.length > 0 && !preguntando
+
+  function preguntar(texto) {
+    const limpio = texto.trim()
+    if (!limpio || hechas >= MAX_PREGUNTAS) return
+    setBorrador('')
+    setConversacion((c) => [...c, { de: 'yo', texto: limpio }])
+    setEscribiendo(true)
+    const n = hechas + 1
+    setHechas(n)
+    setTimeout(() => {
+      setEscribiendo(false)
+      const respuesta = responder(limpio, alerta)
+      const extra = n >= MAX_PREGUNTAS ? ' Para algo más, toca "Hablar con Rosa".' : ''
+      setConversacion((c) => [...c, { de: 'compa', texto: (respuesta ?? 'Esa pregunta se la paso a Rosa para que te responda bien. Te escribe hoy.') + extra }])
+      if (!respuesta) onAcuerdo(clave, `Hizo una pregunta para la asesora: "${limpio.slice(0, 80)}"`)
+    }, 900)
+  }
 
   function elegir(opcion) {
-    setConversacion([{ de: 'yo', texto: opcion.texto }])
+    if (opcion.id === 'pregunta') {
+      setPreguntando(true)
+      setConversacion([{ de: 'compa', texto: `Claro, pregúntame. Puedo responderte hasta ${MAX_PREGUNTAS} preguntas sobre tu cuota, tus pagos o tu moto.` }])
+      return
+    }
+    setConversacion((c) => (preguntando ? [...c, { de: 'yo', texto: opcion.texto }] : [{ de: 'yo', texto: opcion.texto }]))
     setEscribiendo(true)
     setTimeout(() => {
       setEscribiendo(false)
@@ -188,8 +351,8 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
           Así le llega Compa al conductor
         </h2>
         <p className="mt-3 leading-relaxed text-niebla">
-          Un audio corto en su idioma de todos los días y opciones con un solo toque. Nada de contratos ni formularios:
-          si algo le está costando, Compa le ofrece una salida antes de que se atrase, y un asesor la confirma.
+          Un audio corto firmado por su asesora y opciones con un solo toque. En "Mi moto" ve cuánto de la moto ya es suyo,
+          su racha de pagos puntuales y el próximo premio. Si algo le está costando, tiene una salida antes de atrasarse.
         </p>
 
         <label htmlFor="conductor" className="mt-8 block text-sm text-niebla">Ver el caso de</label>
@@ -218,8 +381,8 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
             )}
           </p>
         </div>
-        {elegida && (
-          <button onClick={() => { setConversacion([]); onAcuerdo(clave, null) }} className="mt-4 text-sm text-niebla underline-offset-4 hover:text-tinta hover:underline">
+        {(elegida || preguntando) && (
+          <button onClick={() => { setConversacion([]); setPreguntando(false); setHechas(0); onAcuerdo(clave, null) }} className="mt-4 text-sm text-niebla underline-offset-4 hover:text-tinta hover:underline">
             Reiniciar la conversación
           </button>
         )}
@@ -229,19 +392,41 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
         <div className="relative flex h-[40rem] flex-col overflow-hidden rounded-[2.2rem] bg-[#EEF2F7]">
           <div className="absolute top-2 left-1/2 z-10 h-6 w-28 -translate-x-1/2 rounded-full bg-[#0A1430]" />
           <header className="flex items-center gap-3 bg-[#13233F] px-4 pt-10 pb-3 text-white">
-            <span className="grid size-10 place-items-center rounded-full bg-gris-claro"><Mascota estado="tranquilo" tamano={34} /></span>
+            <span className="relative grid size-10 place-items-center rounded-full bg-[#85C8FF] font-bold text-[#070F3F]">
+              R
+              <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-white"><Mascota estado="tranquilo" tamano={16} /></span>
+            </span>
             <div>
-              <p className="font-semibold leading-tight">Compa de Millennium</p>
-              <p className="text-xs text-white/60">{escribiendo ? 'escribiendo…' : 'en línea'}</p>
+              <p className="font-semibold leading-tight">Rosa, Millennium</p>
+              <p className="text-xs text-white/60">{escribiendo ? 'escribiendo…' : 'Tu asesora, con ayuda de Compa'}</p>
             </div>
           </header>
+          <nav className="flex bg-[#13233F] px-3 text-[13px] font-semibold text-white/60">
+            {[['chat', 'Mensajes'], ['moto', 'Mi moto']].map(([id, nombre]) => (
+              <button key={id} onClick={() => setPestana(id)} aria-pressed={pestana === id}
+                className={`relative flex-1 py-2 ${pestana === id ? 'text-white' : 'hover:text-white/80'}`}>
+                {nombre}
+                {pestana === id && <span className="absolute inset-x-6 bottom-0 h-[3px] rounded-t bg-[#85C8FF]" />}
+              </button>
+            ))}
+          </nav>
 
+          {pestana === 'moto' ? (
+            <div className="flex-1 overflow-y-auto"><MiMoto alerta={alerta} frecuencia={frecuencia} onFrecuencia={(f) => setFrecuencias((x) => ({ ...x, [clave]: f }))} /></div>
+          ) : (
+          <>
           <div
             ref={pantalla}
             className="flex-1 space-y-2.5 overflow-y-auto px-3 py-4"
             style={{ backgroundImage: 'radial-gradient(rgba(19,35,63,.06) 1px, transparent 1px)', backgroundSize: '16px 16px' }}
           >
             <p className="mx-auto w-fit rounded-full bg-white/80 px-3 py-0.5 text-[11px] text-[#5B6B82]">Hoy</p>
+            {frecuencia !== 'apagado' && (
+              <div className="max-w-[85%] rounded-2xl rounded-tl-sm border-l-4 border-[#85C8FF] bg-white px-3 py-2 text-[13px] leading-snug text-[#13233F] shadow-sm">
+                <p className="text-[11px] font-semibold text-[#0B1FA0]">{frecuencia === 'diario' ? 'Tu avance de hoy' : 'Tu avance de la semana'}</p>
+                {frase}
+              </div>
+            )}
             <AnimatePresence>
               {!escribiendo || conversacion.length ? (
                 <motion.div key={`audio-${clave}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
@@ -250,7 +435,7 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
               ) : null}
             </AnimatePresence>
 
-            {!escribiendo && !elegida && (
+            {!escribiendo && !elegida && !preguntando && (
               <Burbuja de="compa">¿Cómo te ayudo? Toca una opción:</Burbuja>
             )}
             {conversacion.map((m, i) => (
@@ -265,8 +450,8 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
             )}
           </div>
 
-          {!elegida && !escribiendo && (
-            <div className="space-y-1.5 border-t border-[#13233F]/10 bg-white/90 p-3">
+          {!elegida && !escribiendo && !preguntando && (
+            <div className="max-h-52 space-y-1.5 overflow-y-auto border-t border-[#13233F]/10 bg-white/90 p-3">
               {opciones.map((o) => (
                 <button
                   key={o.id}
@@ -277,6 +462,32 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
                 </button>
               ))}
             </div>
+          )}
+          {preguntando && !escribiendo && (
+            <div className="space-y-2 border-t border-[#13233F]/10 bg-white/90 p-3">
+              {hechas < MAX_PREGUNTAS ? (
+                <>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PREGUNTAS_SUGERIDAS.map((q) => (
+                      <button key={q} onClick={() => preguntar(q)} className="rounded-full bg-[#E7EEFF] px-3 py-1.5 text-[12px] font-semibold text-[#0B1FA0] hover:bg-[#D6E2FF]">{q}</button>
+                    ))}
+                  </div>
+                  <form onSubmit={(ev) => { ev.preventDefault(); preguntar(borrador) }} className="flex gap-2">
+                    <input value={borrador} onChange={(ev) => setBorrador(ev.target.value)} maxLength={120}
+                      placeholder={`Escribe tu pregunta (${MAX_PREGUNTAS - hechas} de ${MAX_PREGUNTAS})`}
+                      className="min-w-0 flex-1 rounded-full bg-[#EEF2F7] px-3.5 py-2 text-[13px] outline-none focus:ring-2 focus:ring-[#85C8FF]" />
+                    <button type="submit" aria-label="Enviar pregunta" className="grid size-9 shrink-0 place-items-center rounded-full bg-[#0B1FA0] text-white">
+                      <svg viewBox="0 0 24 24" className="size-4" fill="currentColor"><path d="M3 20.5 21 12 3 3.5v6.6l12 1.9-12 1.9z" /></svg>
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <button onClick={() => { setPreguntando(false); elegir(opciones.find((o) => o.id === 'persona')) }}
+                  className="w-full rounded-xl bg-[#0B1FA0] px-3 py-2.5 text-sm font-bold text-white">Hablar con Rosa</button>
+              )}
+            </div>
+          )}
+          </>
           )}
         </div>
       </div>
