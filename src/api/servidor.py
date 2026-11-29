@@ -1,7 +1,7 @@
 """API del Bloque 2 para la web de Compa.
 
 Uso:
-    uvicorn src.api.servidor:app --reload --port 8000
+    uvicorn src.api.servidor:app --reload --port 8010
 
 Variables de entorno opcionales:
     BLOQUE1_SALIDA   ruta al CSV o Parquet del Bloque 1 (sin ella se usan datos de demostración)

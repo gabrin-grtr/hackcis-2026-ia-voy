@@ -17,6 +17,7 @@ export function cuadranteDe(alerta) {
 export const COLOR_NIVEL = {
   'Crítico': 'var(--color-coral)',
   Alto: 'var(--color-ambar)',
+  Preventivo: 'var(--color-turquesa)',
   Moderado: 'var(--color-niebla)',
   Bajo: 'var(--color-niebla)',
 }

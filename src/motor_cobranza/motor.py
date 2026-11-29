@@ -97,6 +97,7 @@ def resumen_cartera(gestion: pd.DataFrame) -> dict[str, Any]:
         "cuotas_evaluadas": int(len(gestion)),
         "alertas_en_cupo": int(len(alertas)),
         "criticas": int((alertas["nivel_riesgo"] == "Crítico").sum()),
+        "carril_preventivo": int((alertas["nivel_riesgo"] == "Preventivo").sum()),
         "por_estado": alertas["estado_gestion"].value_counts().to_dict(),
         "por_gestion": alertas["gestion"].value_counts().to_dict(),
         "por_cuadrante": alertas["cuadrante"].value_counts().to_dict(),

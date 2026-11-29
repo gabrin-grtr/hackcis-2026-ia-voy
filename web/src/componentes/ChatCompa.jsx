@@ -39,7 +39,7 @@ export default function ChatCompa({ abierto, onCerrar, enLinea }) {
     setMensajes((m) => [...m, { rol: 'yo', texto: limpio }])
     setTexto('')
     if (!enLinea) {
-      setMensajes((m) => [...m, { rol: 'compa', texto: 'Para conversar conmigo hay que encender la API: uvicorn src.api.servidor:app --port 8000' }])
+      setMensajes((m) => [...m, { rol: 'compa', texto: 'Para conversar conmigo hay que encender la API: uvicorn src.api.servidor:app --port 8010' }])
       return
     }
     setPensando(true)

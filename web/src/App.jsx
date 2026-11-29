@@ -100,7 +100,7 @@ export default function App() {
       setDatos(d)
       setSeleccion(d.alertas[0] ? claveAlerta(d.alertas[0]) : null)
     } catch (err) {
-      setError(datos?.enLinea ? err.message : 'Para cargar datos reales, enciende la API: uvicorn src.api.servidor:app --port 8000')
+      setError(datos?.enLinea ? err.message : 'Para cargar datos reales, enciende la API: uvicorn src.api.servidor:app --port 8010')
     } finally {
       e.target.value = ''
     }
@@ -134,11 +134,17 @@ export default function App() {
           <div className="flex items-center gap-3 text-sm">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/6 px-3 py-1.5 text-niebla ring-1 ring-white/10">
               <span className={`size-2 rounded-full ${datos.enLinea ? 'bg-turquesa' : 'bg-ambar'}`} />
-              <span className="max-w-[9rem] truncate sm:max-w-none">{datos.enLinea ? datos.origen : 'Modo demostración'}</span>
+              <span className="max-w-[9rem] truncate sm:max-w-none">{datos.enLinea ? datos.origen : 'Modo demostración (API sin conectar)'}</span>
             </span>
-            <button onClick={() => entradaArchivo.current?.click()} className="rounded-full px-4 py-1.5 font-semibold ring-1 ring-white/25 hover:bg-white/10">
-              Cargar salida del Bloque 1
-            </button>
+            {datos.enLinea && (
+              <button
+                onClick={() => entradaArchivo.current?.click()}
+                title="Sube otra salida del Bloque 1, por ejemplo la de una semana nueva"
+                className="rounded-full px-4 py-1.5 font-semibold ring-1 ring-white/25 hover:bg-white/10"
+              >
+                Cambiar archivo de datos
+              </button>
+            )}
             <input ref={entradaArchivo} type="file" accept=".csv,.parquet" className="hidden" onChange={alSubir} />
           </div>
         </header>

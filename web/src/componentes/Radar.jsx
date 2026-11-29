@@ -25,14 +25,16 @@ export default function Radar({ alertas, seleccion, onSeleccionar }) {
 
   const puntos = useMemo(() => {
     if (!alertas.length) return []
-    const probs = alertas.map((a) => a.probabilidad_atraso)
-    const min = Math.min(...probs)
-    const rango = Math.max(...probs) - min || 1
+    // El radio depende del orden de riesgo y no de la probabilidad exacta: así los contratos
+    // con probabilidades parecidas no se amontonan y el más riesgoso sigue en el centro.
+    const orden = [...alertas].sort((a, b) => b.probabilidad_atraso - a.probabilidad_atraso)
+    const puesto = new Map(orden.map((a, i) => [claveAlerta(a), i]))
+    const total = Math.max(1, alertas.length - 1)
     return alertas.map((a) => {
       const [desde, hasta] = SECTORES[cuadranteDe(a)]
       const grados = desde + 8 + hash(claveAlerta(a)) * (hasta - desde - 16)
-      const t = (a.probabilidad_atraso - min) / rango
-      const r = 34 + (1 - t) * 146
+      const t = 1 - puesto.get(claveAlerta(a)) / total
+      const r = 34 + Math.sqrt(1 - t) * 146
       const rad = (grados * Math.PI) / 180
       const desdeArriba = (((grados + 90) % 360) + 360) % 360
       return {

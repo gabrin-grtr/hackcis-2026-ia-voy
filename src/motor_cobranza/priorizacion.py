@@ -28,11 +28,25 @@ def marcar_cupo(df: pd.DataFrame, reglas: Mapping[str, Any]) -> pd.DataFrame:
 
     limite_cupo = 100 * (1 - cupo["fraccion_prioritaria"])
     limite_critico = 100 * (1 - cupo["fraccion_critica"])
-    salida["en_cupo_prioritario"] = salida["percentil_semanal"] > limite_cupo
+    en_cupo = salida["percentil_semanal"] > limite_cupo
     salida["es_critico"] = salida["percentil_semanal"] > limite_critico
+
+    # Carril preventivo: los clientes al día casi nunca entran al cupo, que llenan quienes ya
+    # tienen mora. Se reserva un cupo aparte para los de mayor riesgo entre los que nunca fallaron.
+    preventivo = pd.Series(False, index=salida.index)
+    fraccion_prev = cupo.get("fraccion_carril_preventivo", 0) or 0
+    if fraccion_prev > 0 and "carril_cliente" in salida.columns:
+        al_dia = salida["carril_cliente"].astype(str).str.lower().str.startswith("al d")
+        llave = salida[col_semana] if col_semana in salida.columns else pd.Series(0, index=salida.index)
+        pct_al_dia = salida[al_dia].groupby(llave[al_dia])[col_prob].rank(pct=True, method="first")
+        preventivo.loc[pct_al_dia.index] = pct_al_dia > 1 - fraccion_prev
+        preventivo &= ~en_cupo
+
+    salida["en_carril_preventivo"] = preventivo
+    salida["en_cupo_prioritario"] = en_cupo | preventivo
     salida["nivel_riesgo"] = np.select(
-        [salida["es_critico"], salida["en_cupo_prioritario"], salida["percentil_semanal"] > 60],
-        ["Crítico", "Alto", "Moderado"],
+        [salida["es_critico"], en_cupo, preventivo, salida["percentil_semanal"] > 60],
+        ["Crítico", "Alto", "Preventivo", "Moderado"],
         default="Bajo",
     )
     return salida

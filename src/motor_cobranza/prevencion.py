@@ -47,7 +47,9 @@ def medidas_preventivas(fila: Mapping[str, Any], codigos_motivo: list[str], regl
     ):
         medidas.append("dia_fijo_pago")
 
-    if "ingresos_irregulares" in codigos_motivo:
+    if "ingresos_irregulares" in codigos_motivo or (
+        "actividad_caida" in codigos_motivo and "vispera_caida" in codigos_motivo
+    ):
         medidas.append("cuota_flexible")
 
     if "actividad_caida" in codigos_motivo or "vispera_caida" in codigos_motivo:

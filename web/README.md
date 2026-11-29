@@ -11,11 +11,13 @@ Hecha con React, Vite, Tailwind CSS y Motion. Se conecta a la API de `src/api/se
 
 ## Cómo levantarla
 
+En Windows, lo más simple es hacer doble clic en `iniciar_compa.bat`, en la raíz del repo: abre la API y la web en dos ventanas. Para hacerlo a mano:
+
 En una terminal, desde la raíz del repo, la API:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m uvicorn src.api.servidor:app --port 8000
+python -m uvicorn src.api.servidor:app --port 8010
 ```
 
 En otra terminal, la web:

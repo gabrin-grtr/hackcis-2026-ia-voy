@@ -8,7 +8,8 @@ export default defineConfig({
     // Permite compartir la web con un túnel de Cloudflare (cloudflared tunnel --url http://localhost:5173)
     allowedHosts: ['.trycloudflare.com'],
     proxy: {
-      '/api': 'http://localhost:8000',
+      // Puerto de la API de Compa; se puede cambiar con la variable COMPA_API_PUERTO.
+      '/api': `http://localhost:${process.env.COMPA_API_PUERTO || 8010}`,
     },
   },
 })

@@ -58,7 +58,12 @@ class AgenteCompa:
     def preguntar(self, texto: str) -> str:
         if self._cliente is None:
             return self._responder_local(texto)
-        return self._responder_con_modelo(texto)
+        try:
+            return self._responder_con_modelo(texto)
+        except Exception as error:  # clave inválida, sin internet o límite de uso
+            self.historial = []
+            aviso = f"(No pude conectarme a la IA: {type(error).__name__}. Respondo en modo local.)"
+            return f"{aviso}\n\n{self._responder_local(texto)}"
 
     # Modo con modelo de lenguaje ----------------------------------------------
 

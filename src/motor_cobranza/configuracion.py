@@ -27,3 +27,5 @@ def _validar(reglas: dict[str, Any]) -> None:
         raise ValueError("La fracción del cupo prioritario debe estar entre 0 y 1.")
     if reglas["cupo"]["fraccion_critica"] > fraccion:
         raise ValueError("La fracción crítica no puede superar al cupo prioritario.")
+    if not 0 <= reglas["cupo"].get("fraccion_carril_preventivo", 0) <= 0.5:
+        raise ValueError("El carril preventivo debe estar entre 0 y 0.5.")

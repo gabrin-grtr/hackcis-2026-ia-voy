@@ -1,11 +1,11 @@
 import { COLOR_NIVEL, Placa, claveAlerta, porcentaje } from './comunes.jsx'
 
-const FILTROS = ['Todos', 'Crítico', 'Al día', 'Con mora previa']
+const FILTROS = ['Todos', 'Crítico', 'Preventivo', 'Con mora previa']
 
 function filtrar(alertas, filtro) {
   const alDia = (a) => String(a.carril_cliente).toLowerCase().startsWith('al d')
   if (filtro === 'Crítico') return alertas.filter((a) => a.nivel_riesgo === 'Crítico')
-  if (filtro === 'Al día') return alertas.filter(alDia)
+  if (filtro === 'Preventivo') return alertas.filter((a) => a.nivel_riesgo === 'Preventivo')
   if (filtro === 'Con mora previa') return alertas.filter((a) => !alDia(a))
   return alertas
 }

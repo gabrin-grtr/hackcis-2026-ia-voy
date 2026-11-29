@@ -4,25 +4,28 @@
     "fraccion_prioritaria": 0.2,
     "fraccion_critica": 0.1,
     "columna_probabilidad": "mod_prob_final_bloque1",
-    "columna_semana": "semana_iso"
+    "columna_semana": "semana_iso",
+    "fraccion_carril_preventivo": 0.1,
+    "_carril_preventivo": "Fracción de los clientes al día de cada semana que reciben gestión preventiva además del cupo prioritario. En 0 se desactiva."
   },
   "umbrales": {
     "bateria_dias_baja": 2,
     "bateria_voltaje_minimo": 10.5,
-    "evasion_firma_minima": 0.0,
-    "sin_gnss_fraccion_alta": 0.5,
+    "evasion_firma_minima": null,
+    "sin_gnss_fraccion_alta": null,
     "z_actividad_caida": -1.0,
     "ritmo_km_bajo": 0.85,
     "ritmo_km_sobreesfuerzo": 1.15,
     "vispera_caida": 0.75,
     "vispera_esfuerzo": 1.2,
-    "variabilidad_km_alta": 0.6,
+    "variabilidad_km_alta": null,
     "madrugada_predominante": 1.0,
     "cambio_zonas_alto": 0.3,
     "demora_primer_pago_alta": 2.0,
     "incumplimiento_previo_minimo": 0.0,
     "atrasos_recientes_escalamiento": 2,
-    "fraccionadas_recientes_minimo": 1
+    "fraccionadas_recientes_minimo": 1,
+    "_calibracion": "Calibrado con la salida real del Bloque 1 (semanas 39-43, 2,486 cuotas fuera de muestra). Un umbral en null desactiva la señal: la firma de evasión y la variabilidad del kilometraje no se asociaron al atraso."
   },
   "contacto": {
     "dias_antes_del_vencimiento": 2,
@@ -120,7 +123,8 @@
     "atrasos_recientes": "Se atrasó en sus últimas cuotas.",
     "demora_habitual": "Suele pagar varios días después del vencimiento.",
     "acuerdo_fraccionado": "Tiene un acuerdo de pago fraccionado en curso.",
-    "riesgo_modelo": "El modelo lo ubica entre los contratos de mayor riesgo de la semana."
+    "riesgo_modelo": "El modelo lo ubica entre los contratos de mayor riesgo de la semana.",
+    "equipo_sin_lectura": "El equipo GPS no reporta lecturas de batería; conviene revisar la instalación."
   },
   "mensajes_conductor": {
     "PREVENCION_TEMPRANA": "Hola, ¿cómo vas? Te escribe Compa de Millennium. Te recuerdo que tu cuota vence el {fecha}. Puedes pagarla por Yape o en agente. ¡Éxitos en la jornada!",
@@ -138,7 +142,7 @@
     "_descripcion": "Medidas para atacar la causa del riesgo antes de que haya atraso. Son hipótesis basadas en el análisis del Bloque 1 y se validan con el piloto.",
     "umbrales": {
       "cuotas_contrato_nuevo": 4,
-      "irregularidad_pago_dias": 2.0,
+      "irregularidad_pago_dias": 1.2,
       "demora_primer_pago_dias": 2.0,
       "aprovechamiento_feriados_bajo": 0.8
     },
@@ -146,7 +150,7 @@
       "taller_preventivo": {
         "nombre": "Taller preventivo",
         "texto": "Derivarlo a un taller en convenio para revisar la batería antes de que el vehículo se detenga.",
-        "hallazgo": "Con caídas de batería bajo 10.5 V el atraso grave sube de 18.2 % a 27.4 %."
+        "hallazgo": "Con 2 o más días de batería baja el atraso sube de 20.8 % a 27.3 %, y en clientes al día se duplica (de 6.1 % a 12.0 %)."
       },
       "acompanamiento_inicio": {
         "nombre": "Acompañamiento de inicio",
@@ -156,12 +160,12 @@
       "dia_fijo_pago": {
         "nombre": "Día fijo de pago",
         "texto": "Acordar un día fijo de pago y recordárselo ese día.",
-        "hallazgo": "No tener un día fijo de pago eleva la probabilidad de incumplir."
+        "hallazgo": "Los conductores con pagos más irregulares llegan a 45.7 % de atraso, frente a 7.6 % de los más regulares."
       },
       "cuota_flexible": {
         "nombre": "Cuota flexible",
         "texto": "Sus ingresos suben y bajan: ofrecerle abonos más pequeños en sus mejores días en lugar de un solo pago.",
-        "hallazgo": "Hipótesis por validar: el kilometraje irregular se asocia a más atraso."
+        "hallazgo": "Se ofrece cuando baja su actividad. La variabilidad del kilometraje por sí sola no mostró relación con el atraso."
       },
       "reprogramar_antes": {
         "nombre": "Reprogramar antes",
