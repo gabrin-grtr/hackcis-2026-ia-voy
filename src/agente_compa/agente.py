@@ -103,7 +103,7 @@ class AgenteCompa:
             return _formatear(self.caja.simular_cambio_regla("cupo", "fraccion_prioritaria", valor))
         if "motivo" in consulta:
             return _formatear(self.caja.motivos_frecuentes())
-        if any(p in consulta for p in ("lista", "prioridad", "contactar", "hoy", "alerta")):
+        if any(p in consulta for p in ("lista", "prioridad", "contactar", "hoy", "alerta", "primero", "llamo")):
             carril = "Al dia" if "al d" in consulta else None
             return _formatear(self.caja.listar_alertas(limite=10, carril=carril))
         if "resumen" in consulta or "cartera" in consulta:
@@ -122,8 +122,8 @@ class AgenteCompa:
 def _formatear(datos: Any) -> str:
     if isinstance(datos, list):
         return "\n".join(
-            f"{d.get('orden_atencion') or '-'}. {d.get('codigo_cliente')} | {d.get('nivel_riesgo')} | "
-            f"{d.get('estado_gestion')} | {d.get('motivo_principal')}"
+            f"{d.get('orden_atencion') or '-'}. **{d.get('codigo_unidad')}** ({d.get('nivel_riesgo')}): "
+            f"{d.get('gestion')}. {d.get('motivo_principal')}"
             for d in datos
         ) or "No hay contratos con esos filtros."
     return json.dumps(datos, indent=2, ensure_ascii=False, default=str)

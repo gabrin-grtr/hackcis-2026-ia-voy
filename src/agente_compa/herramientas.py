@@ -15,7 +15,7 @@ from src.motor_cobranza.motor import gestionar_cartera, resumen_cartera
 
 CAMPOS_FICHA = [
     "orden_atencion", "codigo_cliente", "codigo_unidad", "num_cuota", "fecha_esperada",
-    "probabilidad_atraso", "nivel_riesgo", "carril_cliente", "cuadrante", "estado_gestion",
+    "probabilidad_atraso", "nivel_riesgo", "carril_cliente", "cuadrante", "estado_gestion", "gestion",
     "motivo_principal", "otros_motivos", "accion_recomendada", "canal", "responsable",
     "momento_contacto", "requiere_revision_humana",
 ]
@@ -48,7 +48,7 @@ class CajaHerramientas:
             alertas = alertas[alertas["nivel_riesgo"].str.lower() == nivel.lower()]
         if carril:
             alertas = alertas[alertas["carril_cliente"].str.lower().str.startswith(carril.lower()[:4])]
-        campos = CAMPOS_FICHA[:10] + ["motivo_principal", "momento_contacto"]
+        campos = CAMPOS_FICHA[:11] + ["motivo_principal", "momento_contacto"]
         return _limpio(alertas.head(max(1, min(int(limite), 50))), campos)
 
     def explicar_contrato(self, codigo: str, semana: int | None = None) -> dict[str, Any]:

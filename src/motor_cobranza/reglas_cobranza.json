@@ -40,60 +40,70 @@
 
   "estados": {
     "CUBIERTA_SIN_GESTION": {
+      "nombre": "Cuota cubierta",
       "accion": "No contactar: la cuota ya está cubierta.",
       "canal": "Ninguno",
       "responsable": "Sistema",
       "revision_humana": false
     },
     "REFINANCIADA_EN_SEGUIMIENTO": {
+      "nombre": "Refinanciada",
       "accion": "Hacer seguimiento al cronograma refinanciado sin tratarla como impaga.",
       "canal": "WhatsApp",
       "responsable": "Analista de cobranzas",
       "revision_humana": false
     },
     "ALERTA_TECNICA_O_EVASION": {
+      "nombre": "Revisión técnica",
       "accion": "Verificar el equipo GPS y el estado del vehículo antes de cualquier gestión de cobro.",
       "canal": "Llamada de soporte técnico",
       "responsable": "Soporte técnico",
       "revision_humana": true
     },
     "OPERACION_NORMAL": {
+      "nombre": "Sin gestión",
       "accion": "Sin gestión: el contrato no entra en el cupo prioritario de la semana.",
       "canal": "Ninguno",
       "responsable": "Sistema",
       "revision_humana": false
     },
     "PREVENCION_TEMPRANA": {
+      "nombre": "Recordatorio amable",
       "accion": "Enviar un recordatorio amable con los canales de pago, sin presión.",
       "canal": "WhatsApp (audio o texto)",
       "responsable": "Agente Compa con aprobación del analista",
       "revision_humana": false
     },
     "APOYO_PREVENTIVO": {
+      "nombre": "Apoyo preventivo",
       "accion": "Llamar para entender qué pasó y ofrecer reprogramar o fraccionar antes de que caiga en atraso.",
       "canal": "Llamada",
       "responsable": "Analista de cobranzas",
       "revision_humana": false
     },
     "SEGUIMIENTO_ACUERDO_FRACCIONADO": {
+      "nombre": "Seguimiento de acuerdo",
       "accion": "Confirmar el próximo abono del acuerdo fraccionado y recordar la fecha.",
       "canal": "WhatsApp y llamada si no responde",
       "responsable": "Analista de cobranzas",
       "revision_humana": false
     },
     "COBRANZA_ACTIVA_PRIORITARIA": {
+      "nombre": "Cobranza firme",
       "accion": "Gestión firme: el vehículo sigue produciendo, así que se pide fecha concreta de pago o promesa formal.",
       "canal": "Llamada",
       "responsable": "Analista de cobranzas",
       "revision_humana": false
     },
     "VERIFICACION_OPERATIVA_TALLER": {
+      "nombre": "Verificar taller o siniestro",
       "accion": "Confirmar si la unidad está en taller, siniestrada o sin conductor y ofrecer una alternativa de pago temporal.",
       "canal": "Llamada",
       "responsable": "Analista de cobranzas",
       "revision_humana": false
     },
     "ESCALAMIENTO_EJECUCION": {
+      "nombre": "Escalar a supervisor",
       "accion": "Escalar al supervisor para evaluar visita de campo o medidas contractuales.",
       "canal": "Visita de campo",
       "responsable": "Supervisor de cobranzas",

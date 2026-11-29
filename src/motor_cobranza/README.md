@@ -39,7 +39,10 @@ python -m src.motor_cobranza.ejecutar --entrada data/processed/bloque1_salidas_c
 # Con datos sintéticos
 python -m src.motor_cobranza.ejecutar --demo
 
-# Conversar con Compa
+# Abrir el panel web de Compa
+streamlit run src/panel_compa/app.py
+
+# Conversar con Compa en la terminal
 python -m src.agente_compa.chat --entrada data/processed/bloque1_salidas_completas.csv --semanas 45 46
 
 # Pruebas
@@ -47,6 +50,16 @@ python -m pytest -q tests
 ```
 
 La salida se guarda en `data/processed/bloque2_gestion_cobranza.csv`, ordenada por prioridad de atención.
+
+## Panel web
+
+`src/panel_compa/app.py` es la consola del analista. Tiene tres pestañas:
+
+* **Cola del día:** contratos del cupo en orden de atención. Al elegir uno se ve su ficha: probabilidad, cuadro de capacidad y voluntad de pago, motivos, acción, canal, responsable, momento de contacto y el mensaje de WhatsApp para ajustar y aprobar.
+* **Conversar con Compa:** chat con el agente, con preguntas sugeridas.
+* **Simular reglas:** cambia el cupo, el tramo crítico o el umbral de batería y compara la cola antes y después, sin tocar el archivo de reglas.
+
+Por defecto muestra datos de demostración; desde la barra lateral se carga la salida real del Bloque 1.
 
 ## Agente Compa
 

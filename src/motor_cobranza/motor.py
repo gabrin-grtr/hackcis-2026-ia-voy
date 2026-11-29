@@ -23,6 +23,7 @@ COLUMNAS_SALIDA = COLUMNAS_IDENTIFICACION + [
     "voluntad_pago",
     "cuadrante",
     "estado_gestion",
+    "gestion",
     "motivo_principal",
     "otros_motivos",
     "accion_recomendada",
@@ -48,6 +49,7 @@ def _gestionar_fila(fila: Mapping[str, Any], reglas: Mapping[str, Any]) -> dict[
         "voluntad_pago": diagnostico.voluntad,
         "cuadrante": diagnostico.cuadrante,
         "estado_gestion": estado,
+        "gestion": ficha.get("nombre", estado),
         "motivo_principal": textos[motivos[0]] if motivos else "",
         "otros_motivos": " | ".join(textos[m] for m in motivos[1:3]),
         "codigos_motivo": ",".join(motivos),
@@ -89,6 +91,7 @@ def resumen_cartera(gestion: pd.DataFrame) -> dict[str, Any]:
         "alertas_en_cupo": int(len(alertas)),
         "criticas": int((alertas["nivel_riesgo"] == "Crítico").sum()),
         "por_estado": alertas["estado_gestion"].value_counts().to_dict(),
+        "por_gestion": alertas["gestion"].value_counts().to_dict(),
         "por_cuadrante": alertas["cuadrante"].value_counts().to_dict(),
         "requieren_revision_humana": int(alertas["requiere_revision_humana"].sum()),
     }
