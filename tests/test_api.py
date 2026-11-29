@@ -49,3 +49,16 @@ def test_seguimiento_registra_y_valida(tmp_path, monkeypatch):
     assert (tmp_path / "seg.json").exists()
     assert cliente.post("/api/seguimiento", json={"clave": "x", "estado": "inventado"}).status_code == 400
     assert cliente.get("/api/cartera").json()["seguimiento"]["UNI1-10-46"]["estado"] == "cerrado"
+
+
+
+def test_voz_devuelve_mp3_neural(monkeypatch):
+    async def falso_tts(texto: str) -> bytes:
+        assert "Hola" in texto
+        return b"ID3-FAKE-MP3"
+
+    monkeypatch.setattr("src.api.servidor.sintetizar_voz", falso_tts)
+    r = cliente.post("/api/voz", json={"texto": "Hola conductor"})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("audio/mpeg")
+    assert r.content == b"ID3-FAKE-MP3"

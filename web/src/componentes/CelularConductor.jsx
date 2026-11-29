@@ -117,14 +117,29 @@ function responder(pregunta, alerta) {
   return null
 }
 
-function hablar(texto, alTerminar) {
+function elegirVozNatural(voces) {
+  const prioridades = [
+    (v) => /natural|online|neural/i.test(v.name) && v.lang.startsWith('es'),
+    (v) => /google/i.test(v.name) && v.lang.startsWith('es'),
+    (v) => v.lang === 'es-PE',
+    (v) => v.lang.startsWith('es-4') || v.lang === 'es-MX' || v.lang === 'es-US',
+    (v) => v.lang.startsWith('es'),
+  ]
+  for (const regla of prioridades) {
+    const hallada = voces.find(regla)
+    if (hallada) return hallada
+  }
+  return null
+}
+
+function hablarNavegador(texto, alTerminar) {
   if (!('speechSynthesis' in window)) return false
   window.speechSynthesis.cancel()
   const voz = new SpeechSynthesisUtterance(texto)
   voz.lang = 'es-PE'
-  const voces = window.speechSynthesis.getVoices()
-  voz.voice = voces.find((v) => v.lang === 'es-PE') || voces.find((v) => v.lang.startsWith('es-4') || v.lang === 'es-MX' || v.lang === 'es-US') || voces.find((v) => v.lang.startsWith('es')) || null
-  voz.rate = 1
+  voz.voice = elegirVozNatural(window.speechSynthesis.getVoices())
+  voz.rate = 1.02
+  voz.pitch = 1.04
   voz.onend = alTerminar
   voz.onerror = alTerminar
   window.speechSynthesis.speak(voz)
@@ -133,16 +148,60 @@ function hablar(texto, alTerminar) {
 
 function NotaDeVoz({ texto }) {
   const [sonando, setSonando] = useState(false)
+  const [cargando, setCargando] = useState(false)
+  const audioRef = useRef(null)
+  const urlRef = useRef(null)
   const barras = useMemo(() => Array.from({ length: 28 }, (_, i) => 6 + ((i * 37) % 17)), [])
-  useEffect(() => () => window.speechSynthesis?.cancel(), [])
 
-  function alternar() {
-    if (sonando) {
-      window.speechSynthesis.cancel()
+  function limpiarAudio() {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current = null
+    }
+    if (urlRef.current) {
+      URL.revokeObjectURL(urlRef.current)
+      urlRef.current = null
+    }
+    window.speechSynthesis?.cancel()
+  }
+
+  useEffect(() => limpiarAudio, [])
+
+  async function alternar() {
+    if (sonando || cargando) {
+      limpiarAudio()
+      setCargando(false)
       setSonando(false)
       return
     }
-    if (hablar(texto, () => setSonando(false))) setSonando(true)
+    setCargando(true)
+    try {
+      const resp = await fetch('/api/voz', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texto }),
+      })
+      if (!resp.ok) throw new Error('Sin voz neural en API')
+      const blob = await resp.blob()
+      const url = URL.createObjectURL(blob)
+      urlRef.current = url
+      const audio = new Audio(url)
+      audioRef.current = audio
+      audio.onended = () => {
+        limpiarAudio()
+        setSonando(false)
+      }
+      audio.onerror = () => {
+        limpiarAudio()
+        setSonando(false)
+      }
+      setCargando(false)
+      setSonando(true)
+      await audio.play()
+    } catch {
+      setCargando(false)
+      if (hablarNavegador(texto, () => setSonando(false))) setSonando(true)
+    }
   }
 
   return (
@@ -153,7 +212,9 @@ function NotaDeVoz({ texto }) {
           aria-label={sonando ? 'Detener audio' : 'Escuchar audio de Compa'}
           className="grid size-9 shrink-0 place-items-center rounded-full bg-[#13233F] text-white"
         >
-          {sonando ? (
+          {cargando ? (
+            <span className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+          ) : sonando ? (
             <svg viewBox="0 0 24 24" className="size-4" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
           ) : (
             <svg viewBox="0 0 24 24" className="ml-0.5 size-4" fill="currentColor"><path d="M7 4.5v15l13-7.5z" /></svg>

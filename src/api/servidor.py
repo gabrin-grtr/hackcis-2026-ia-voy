@@ -20,11 +20,13 @@ import pandas as pd
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from src.agente_compa.agente import AgenteCompa
 from src.api.perfil import FuenteGps, FuenteGpsDemo, construir_perfil
 from src.api.seguimiento import ESTADOS, Seguimiento
+from src.api.voz import sintetizar_voz
 from src.agente_compa.herramientas import CajaHerramientas
 from src.motor_cobranza.configuracion import cargar_reglas
 from src.motor_cobranza.datos_prueba import generar
@@ -180,3 +182,15 @@ def registrar_seguimiento(cambio: CambioSeguimiento) -> dict[str, Any]:
 def reiniciar_seguimiento() -> dict[str, Any]:
     estado.seguimiento.reiniciar()
     return {}
+
+
+class SolicitudVoz(BaseModel):
+    texto: str = Field(min_length=1, max_length=1000)
+
+
+@app.post("/api/voz")
+async def generar_voz(solicitud: SolicitudVoz) -> Response:
+    audio = await sintetizar_voz(solicitud.texto)
+    if audio is None:
+        raise HTTPException(status_code=503, detail="Síntesis neural no disponible sin conexión.")
+    return Response(content=audio, media_type="audio/mpeg")
