@@ -51,7 +51,11 @@ python -m pytest -q tests
 
 La salida se guarda en `data/processed/bloque2_gestion_cobranza.csv`, ordenada por prioridad de atención.
 
-## Panel web
+## Web de Compa (React)
+
+La versión principal para el demo está en `web/` (React, Vite, Tailwind y Motion), conectada a la API `src/api/servidor.py`. Las instrucciones están en `web/README.md`.
+
+## Panel web rápido (Streamlit)
 
 `src/panel_compa/app.py` es la consola del analista. Tiene tres pestañas:
 

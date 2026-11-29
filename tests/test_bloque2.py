@@ -99,7 +99,7 @@ def test_salida_sin_ubicaciones(entrada, reglas):
 def test_agente_local_responde(entrada, reglas):
     agente = AgenteCompa(CajaHerramientas(entrada, reglas))
     agente._cliente = None
-    assert "cuotas_evaluadas" in agente.preguntar("resumen")
+    assert "contratos para gestionar" in agente.preguntar("resumen")
     assert "No encontré" in agente.preguntar("explica CLI7777")
 
 

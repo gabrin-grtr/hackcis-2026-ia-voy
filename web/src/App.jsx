@@ -1,0 +1,208 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { animate, motion, useMotionValue, useTransform } from 'motion/react'
+import { obtenerCartera, subirArchivo } from './api.js'
+import { claveAlerta, cuadranteDe } from './componentes/comunes.jsx'
+import Radar from './componentes/Radar.jsx'
+import Cola from './componentes/Cola.jsx'
+import Ficha from './componentes/Ficha.jsx'
+import ChatCompa from './componentes/ChatCompa.jsx'
+import Simulador from './componentes/Simulador.jsx'
+import Mascota from './componentes/Mascota.jsx'
+
+function Marca() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <svg viewBox="0 0 64 64" className="size-8" aria-hidden="true">
+        <circle cx="32" cy="32" r="26" fill="none" stroke="#3DD6B5" strokeWidth="3" opacity=".45" />
+        <circle cx="32" cy="32" r="13" fill="none" stroke="#3DD6B5" strokeWidth="3" opacity=".8" />
+        <path d="M32 32 L50 16" stroke="#FFD23F" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="43" cy="22" r="4.5" fill="#FF6B6B" />
+      </svg>
+      <span className="font-display text-xl font-bold tracking-tight">Compa</span>
+      <span className="hidden text-sm text-niebla sm:inline">para cobranzas Millennium</span>
+    </div>
+  )
+}
+
+function Contador({ valor }) {
+  const cuenta = useMotionValue(0)
+  const redondeado = useTransform(cuenta, (v) => Math.round(v))
+  useEffect(() => {
+    const control = animate(cuenta, valor, { duration: 1.6, ease: [0.16, 1, 0.3, 1] })
+    return () => control.stop()
+  }, [cuenta, valor])
+  return <motion.span>{redondeado}</motion.span>
+}
+
+function Avance({ aprobados, total }) {
+  const fraccion = total ? aprobados / total : 0
+  return (
+    <div className="hidden items-center gap-3 text-sm text-niebla md:flex" aria-label={`${aprobados} de ${total} mensajes aprobados`}>
+      <span><b className="font-display text-tinta">{aprobados}</b> de {total} mensajes aprobados</span>
+      <span className="h-1.5 w-28 overflow-hidden rounded-full bg-white/10">
+        <motion.span className="block h-full rounded-full bg-gradient-to-r from-turquesa to-taxi" animate={{ width: `${fraccion * 100}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
+      </span>
+    </div>
+  )
+}
+
+export default function App() {
+  const [datos, setDatos] = useState(null)
+  const [error, setError] = useState('')
+  const [seleccion, setSeleccion] = useState(null)
+  const [aprobados, setAprobados] = useState({})
+  const [filtro, setFiltro] = useState('Todos')
+  const [chatAbierto, setChatAbierto] = useState(false)
+  const entradaArchivo = useRef(null)
+
+  const recargar = useCallback(async () => {
+    const d = await obtenerCartera()
+    setDatos(d)
+    setSeleccion((s) => s ?? (d.alertas[0] ? claveAlerta(d.alertas[0]) : null))
+  }, [])
+
+  useEffect(() => { recargar() }, [recargar])
+
+  const alertas = useMemo(() => datos?.alertas ?? [], [datos])
+  const alerta = alertas.find((a) => claveAlerta(a) === seleccion)
+
+  const cifras = useMemo(() => {
+    const alDiaEnRiesgo = alertas.filter((a) => String(a.carril_cliente).toLowerCase().startsWith('al d')).length
+    const noPueden = alertas.filter((a) => ['costando', 'crisis'].includes(cuadranteDe(a))).length
+    return { alDiaEnRiesgo, noPueden }
+  }, [alertas])
+
+  async function alSubir(e) {
+    const archivo = e.target.files?.[0]
+    if (!archivo) return
+    setError('')
+    try {
+      const d = await subirArchivo(archivo)
+      setDatos(d)
+      setSeleccion(d.alertas[0] ? claveAlerta(d.alertas[0]) : null)
+    } catch (err) {
+      setError(datos?.enLinea ? err.message : 'Para cargar datos reales, enciende la API: uvicorn src.api.servidor:app --port 8000')
+    } finally {
+      e.target.value = ''
+    }
+  }
+
+  function seleccionar(clave) {
+    setSeleccion(clave)
+    if (window.innerWidth < 1024) document.getElementById('ficha')?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  if (!datos) {
+    return (
+      <>
+        <div className="cielo" />
+        <p className="grid min-h-screen place-items-center text-niebla">Cargando la cartera…</p>
+      </>
+    )
+  }
+
+  const total = datos.resumen.alertas_en_cupo
+  const conMensaje = alertas.filter((a) => a.mensaje_conductor).length
+  const primero = alertas[0]
+
+  return (
+    <>
+      <div className="cielo" />
+      <div className="mx-auto max-w-7xl px-4 pb-32 sm:px-6 lg:px-8">
+        <header className="flex flex-wrap items-center justify-between gap-4 py-6">
+          <Marca />
+          <Avance aprobados={Object.keys(aprobados).length} total={conMensaje} />
+          <div className="flex items-center gap-3 text-sm">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/6 px-3 py-1.5 text-niebla ring-1 ring-white/10">
+              <span className={`size-2 rounded-full ${datos.enLinea ? 'bg-turquesa' : 'bg-ambar'}`} />
+              <span className="max-w-[9rem] truncate sm:max-w-none">{datos.enLinea ? datos.origen : 'Modo demostración'}</span>
+            </span>
+            <button onClick={() => entradaArchivo.current?.click()} className="rounded-full px-4 py-1.5 font-semibold ring-1 ring-white/25 hover:bg-white/10">
+              Cargar salida del Bloque 1
+            </button>
+            <input ref={entradaArchivo} type="file" accept=".csv,.parquet" className="hidden" onChange={alSubir} />
+          </div>
+        </header>
+        {error && <p role="alert" className="mb-4 rounded-2xl bg-coral/15 px-4 py-3 text-sm text-coral">{error}</p>}
+
+        <section className="grid items-center gap-10 py-6 lg:grid-cols-[1fr_1.05fr] lg:py-10">
+          <div>
+            <motion.h1
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.25rem]"
+              style={{ fontVariationSettings: '"opsz" 96' }}
+            >
+              <span className="texto-degradado"><Contador valor={total} /> conductores</span> necesitan una llamada antes de su próxima cuota.
+            </motion.h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-niebla">
+              Compa cruza el GPS de cada vehículo con su historial de pagos para avisarte hasta dos semanas antes,
+              explicarte por qué y decirte qué hacer con cada uno.
+            </p>
+            <dl className="mt-8 grid max-w-xl grid-cols-3 gap-6 border-t border-white/10 pt-6">
+              <div><dt className="text-xs text-niebla">En nivel crítico</dt><dd className="font-display text-3xl font-semibold text-coral">{datos.resumen.criticas}</dd></div>
+              <div><dt className="text-xs text-niebla">No pueden trabajar igual</dt><dd className="font-display text-3xl font-semibold text-ambar">{cifras.noPueden}</dd></div>
+              <div><dt className="text-xs text-niebla">Venían al día</dt><dd className="font-display text-3xl font-semibold text-turquesa">{cifras.alDiaEnRiesgo}</dd></div>
+            </dl>
+            {primero && (
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 1.2, duration: 0.5 }}
+                className="mt-8 flex items-end gap-3"
+              >
+                <Mascota estado="tranquilo" tamano={112} flotar className="-mb-1 shrink-0 drop-shadow-[0_12px_24px_rgba(255,210,63,.25)]" />
+                <div className="vidrio mb-3 max-w-md rounded-2xl rounded-bl-sm px-4 py-3">
+                  <p className="text-sm leading-relaxed">
+                    Hola, soy Compa. Te sugiero empezar por <b className="font-display">{primero.codigo_unidad}</b>: {primero.motivo_principal.charAt(0).toLowerCase() + primero.motivo_principal.slice(1)}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button onClick={() => { seleccionar(claveAlerta(primero)); document.getElementById('ficha')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className="rounded-full bg-taxi px-3.5 py-1.5 text-sm font-semibold text-noche">
+                      Ver su ficha
+                    </button>
+                    <button onClick={() => setChatAbierto(true)} className="rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/25 hover:bg-white/10">
+                      Conversar con Compa
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </div>
+          <Radar alertas={alertas} seleccion={seleccion} onSeleccionar={seleccionar} />
+        </section>
+
+        <section className="grid gap-8 py-8 lg:grid-cols-[1.05fr_1fr]">
+          <Cola alertas={alertas} seleccion={seleccion} onSeleccionar={seleccionar} aprobados={aprobados} filtro={filtro} onFiltro={setFiltro} />
+          <div id="ficha" className="lg:sticky lg:top-6 lg:self-start">
+            <Ficha
+              alerta={alerta}
+              aprobado={alerta ? aprobados[claveAlerta(alerta)] : undefined}
+              onAprobar={(texto) => setAprobados((a) => ({ ...a, [claveAlerta(alerta)]: texto }))}
+            />
+          </div>
+        </section>
+
+        <div className="py-8">
+          <Simulador enLinea={datos.enLinea} cupoVigente={datos.cupo} onAplicado={recargar} />
+        </div>
+
+        <footer className="pt-6 text-xs leading-relaxed text-niebla">
+          Compa recomienda; las personas deciden. Ninguna medida contractual se aplica sin revisión humana y la web no muestra
+          ubicaciones ni rutas de los conductores. Hack[CIS] UNI 2026, track Millennium.
+        </footer>
+      </div>
+
+      <motion.button
+        onClick={() => setChatAbierto((v) => !v)}
+        whileTap={{ scale: 0.96 }}
+        className="fixed right-4 bottom-6 z-50 flex items-center gap-3 rounded-full bg-taxi py-2 pr-5 pl-2 font-semibold text-noche shadow-[0_12px_40px_-10px_rgba(255,210,63,.8)] sm:right-6"
+        aria-expanded={chatAbierto}
+      >
+        <span className="grid size-10 place-items-center rounded-full bg-noche"><Mascota estado={chatAbierto ? 'feliz' : 'tranquilo'} tamano={34} /></span>
+        {chatAbierto ? 'Cerrar a Compa' : 'Pregúntale a Compa'}
+      </motion.button>
+      <ChatCompa abierto={chatAbierto} onCerrar={() => setChatAbierto(false)} enLinea={datos.enLinea} />
+    </>
+  )
+}

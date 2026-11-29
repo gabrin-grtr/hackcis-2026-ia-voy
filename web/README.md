@@ -1,0 +1,32 @@
+# Web de Compa
+
+Radar preventivo de cobranzas para el equipo de Millennium. Muestra los contratos del cupo prioritario en un radar (más cerca del centro, más riesgo; cada cuadrante es un caso de capacidad y voluntad de pago), la cola del día, la ficha de cada contrato con el mensaje de WhatsApp para aprobar, la conversación con Compa y el simulador de reglas.
+
+Hecha con React, Vite, Tailwind CSS y Motion. Se conecta a la API de `src/api/servidor.py`.
+
+## Cómo levantarla
+
+En una terminal, desde la raíz del repo, la API:
+
+```bash
+python -m pip install -r requirements.txt
+python -m uvicorn src.api.servidor:app --port 8000
+```
+
+En otra terminal, la web:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Abre http://localhost:5173.
+
+Para mostrar los datos reales, usa el botón «Cargar salida del Bloque 1» o inicia la API con la variable `BLOQUE1_SALIDA` apuntando al CSV del Bloque 1 y `BLOQUE1_SEMANAS=45,46`.
+
+## Sin la API
+
+Si la API no está encendida, la web usa `public/demo.json`, generado con datos sintéticos por `python -m src.api.exportar_demo`. Así el demo funciona aunque falle la conexión; en ese modo el chat con Compa y la carga de archivos no están disponibles.
+
+`public/` se publica con la web: nunca pongas datos reales ahí.

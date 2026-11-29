@@ -94,34 +94,83 @@ class AgenteCompa:
         numero = re.search(r"(\d+(?:[.,]\d+)?)\s*%?", consulta)
 
         if codigo and "mensaje" in consulta:
-            return _formatear(self.caja.redactar_mensaje(codigo.group(0).upper()))
+            return _texto_mensaje(self.caja.redactar_mensaje(codigo.group(0).upper()))
         if codigo:
-            return _formatear(self.caja.explicar_contrato(codigo.group(0).upper()))
+            return _texto_ficha(self.caja.explicar_contrato(codigo.group(0).upper()))
         if "cupo" in consulta and numero:
             valor = float(numero.group(1).replace(",", "."))
             valor = valor / 100 if valor > 1 else valor
-            return _formatear(self.caja.simular_cambio_regla("cupo", "fraccion_prioritaria", valor))
+            return _texto_simulacion(self.caja.simular_cambio_regla("cupo", "fraccion_prioritaria", valor))
         if "motivo" in consulta:
-            return _formatear(self.caja.motivos_frecuentes())
+            return _texto_motivos(self.caja.motivos_frecuentes())
         if any(p in consulta for p in ("lista", "prioridad", "contactar", "hoy", "alerta", "primero", "llamo")):
             carril = "Al dia" if "al d" in consulta else None
-            return _formatear(self.caja.listar_alertas(limite=10, carril=carril))
+            return _formatear(self.caja.listar_alertas(limite=5, carril=carril))
         if "resumen" in consulta or "cartera" in consulta:
-            return _formatear(self.caja.resumen())
+            return _texto_resumen(self.caja.resumen())
         return (
-            "Modo local (sin conexión a IA). Puedo ayudarte con:\n"
-            "- «resumen»: cómo está la cartera\n"
-            "- «lista de hoy» o «lista al día»: contratos a contactar\n"
-            "- «explica CLI0001»: ficha de un contrato\n"
-            "- «mensaje CLI0001»: borrador de WhatsApp\n"
-            "- «motivos»: motivos más frecuentes\n"
-            "- «simula cupo 25%»: efecto de cambiar el cupo prioritario"
+            "Estoy en modo local, así que entiendo preguntas simples. Prueba con:\n"
+            "- «resumen de la cartera»\n"
+            "- «¿a quién llamo primero hoy?» o «lista al día»\n"
+            "- «explica UNI0084» o «mensaje UNI0084»\n"
+            "- «¿qué motivos se repiten más?»\n"
+            "- «simula cupo 25%»"
         )
+
+
+def _texto_resumen(r: dict[str, Any]) -> str:
+    gestiones = r.get("por_gestion", {})
+    detalle = "\n".join(f"- {n}: {c}" for n, c in gestiones.items())
+    return (
+        f"Esta semana hay {r['alertas_en_cupo']} contratos para gestionar de {r['cuotas_evaluadas']} cuotas evaluadas. "
+        f"{r['criticas']} están en nivel crítico y {r['requieren_revision_humana']} necesitan revisión humana antes de actuar.\n\n"
+        f"Así se reparten:\n{detalle}"
+    )
+
+
+def _texto_motivos(motivos: dict[str, int]) -> str:
+    if not motivos:
+        return "No hay alertas esta semana."
+    lineas = "\n".join(f"- {c} casos: {m}" for m, c in motivos.items())
+    return f"Estos son los motivos que más se repiten en la cola:\n{lineas}"
+
+
+def _texto_ficha(f: dict[str, Any]) -> str:
+    if "error" in f:
+        return f["error"]
+    prob = round((f.get("probabilidad_atraso") or 0) * 100)
+    partes = [
+        f"{f['codigo_unidad']} tiene {prob} % de probabilidad de atrasarse 7 días o más ({f['nivel_riesgo']}).",
+        f"Diagnóstico: {f['cuadrante']}.",
+        f"Motivo principal: {f['motivo_principal']}" if f.get("motivo_principal") else "",
+        f"Qué hacer: {f['accion_recomendada']}",
+        f"Cuándo: {f['momento_contacto']}" if f.get("momento_contacto") else "",
+    ]
+    return "\n".join(p for p in partes if p)
+
+
+def _texto_mensaje(m: dict[str, Any]) -> str:
+    if "error" in m:
+        return m["error"]
+    if not m.get("mensaje_base"):
+        return m.get("nota", "Este caso no lleva mensaje.")
+    return f"Este es el borrador para {m['codigo']}:\n\n«{m['mensaje_base']}»\n\nRevísalo y apruébalo antes de enviarlo."
+
+
+def _texto_simulacion(r: dict[str, Any]) -> str:
+    if "error" in r:
+        return r["error"]
+    return (
+        f"Si el cupo pasa de {round(r['valor_actual'] * 100)} % a {round(r['valor_simulado'] * 100)} %, "
+        f"la cola pasaría de {r['alertas_antes']} a {r['alertas_despues']} contratos. "
+        "Es solo una simulación: las reglas vigentes no cambiaron."
+    )
 
 
 def _formatear(datos: Any) -> str:
     if isinstance(datos, list):
-        return "\n".join(
+        encabezado = "Te sugiero contactar en este orden:\n"
+        return encabezado + "\n".join(
             f"{d.get('orden_atencion') or '-'}. **{d.get('codigo_unidad')}** ({d.get('nivel_riesgo')}): "
             f"{d.get('gestion')}. {d.get('motivo_principal')}"
             for d in datos
