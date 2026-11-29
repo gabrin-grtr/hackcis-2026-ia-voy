@@ -1,0 +1,133 @@
+{
+  "_descripcion": "Umbrales, cupo y textos del motor de cobranza. Se editan aquí, sin tocar el código ni el modelo predictivo, para incorporar cambios en las reglas de negocio.",
+
+  "cupo": {
+    "fraccion_prioritaria": 0.20,
+    "fraccion_critica": 0.10,
+    "columna_probabilidad": "mod_prob_final_bloque1",
+    "columna_semana": "semana_iso"
+  },
+
+  "umbrales": {
+    "bateria_dias_baja": 2,
+    "bateria_voltaje_minimo": 10.5,
+    "evasion_firma_minima": 0.0,
+    "sin_gnss_fraccion_alta": 0.5,
+    "z_actividad_caida": -1.0,
+    "ritmo_km_bajo": 0.85,
+    "ritmo_km_sobreesfuerzo": 1.15,
+    "vispera_caida": 0.75,
+    "vispera_esfuerzo": 1.2,
+    "variabilidad_km_alta": 0.6,
+    "madrugada_predominante": 1.0,
+    "cambio_zonas_alto": 0.3,
+    "demora_primer_pago_alta": 2.0,
+    "incumplimiento_previo_minimo": 0.0,
+    "atrasos_recientes_escalamiento": 2,
+    "fraccionadas_recientes_minimo": 1
+  },
+
+  "contacto": {
+    "dias_antes_del_vencimiento": 2,
+    "fecha_minima_contacto": "2026-11-02",
+    "franja_por_turno": {
+      "manana": "entre 4 y 6 p. m., después de su turno",
+      "tarde": "entre 9 y 11 a. m., antes de salir a trabajar",
+      "madrugada": "entre 1 y 3 p. m., cuando ya descansó",
+      "sin_patron": "entre 10 a. m. y 12 m."
+    }
+  },
+
+  "estados": {
+    "CUBIERTA_SIN_GESTION": {
+      "accion": "No contactar: la cuota ya está cubierta.",
+      "canal": "Ninguno",
+      "responsable": "Sistema",
+      "revision_humana": false
+    },
+    "REFINANCIADA_EN_SEGUIMIENTO": {
+      "accion": "Hacer seguimiento al cronograma refinanciado sin tratarla como impaga.",
+      "canal": "WhatsApp",
+      "responsable": "Analista de cobranzas",
+      "revision_humana": false
+    },
+    "ALERTA_TECNICA_O_EVASION": {
+      "accion": "Verificar el equipo GPS y el estado del vehículo antes de cualquier gestión de cobro.",
+      "canal": "Llamada de soporte técnico",
+      "responsable": "Soporte técnico",
+      "revision_humana": true
+    },
+    "OPERACION_NORMAL": {
+      "accion": "Sin gestión: el contrato no entra en el cupo prioritario de la semana.",
+      "canal": "Ninguno",
+      "responsable": "Sistema",
+      "revision_humana": false
+    },
+    "PREVENCION_TEMPRANA": {
+      "accion": "Enviar un recordatorio amable con los canales de pago, sin presión.",
+      "canal": "WhatsApp (audio o texto)",
+      "responsable": "Agente Compa con aprobación del analista",
+      "revision_humana": false
+    },
+    "APOYO_PREVENTIVO": {
+      "accion": "Llamar para entender qué pasó y ofrecer reprogramar o fraccionar antes de que caiga en atraso.",
+      "canal": "Llamada",
+      "responsable": "Analista de cobranzas",
+      "revision_humana": false
+    },
+    "SEGUIMIENTO_ACUERDO_FRACCIONADO": {
+      "accion": "Confirmar el próximo abono del acuerdo fraccionado y recordar la fecha.",
+      "canal": "WhatsApp y llamada si no responde",
+      "responsable": "Analista de cobranzas",
+      "revision_humana": false
+    },
+    "COBRANZA_ACTIVA_PRIORITARIA": {
+      "accion": "Gestión firme: el vehículo sigue produciendo, así que se pide fecha concreta de pago o promesa formal.",
+      "canal": "Llamada",
+      "responsable": "Analista de cobranzas",
+      "revision_humana": false
+    },
+    "VERIFICACION_OPERATIVA_TALLER": {
+      "accion": "Confirmar si la unidad está en taller, siniestrada o sin conductor y ofrecer una alternativa de pago temporal.",
+      "canal": "Llamada",
+      "responsable": "Analista de cobranzas",
+      "revision_humana": false
+    },
+    "ESCALAMIENTO_EJECUCION": {
+      "accion": "Escalar al supervisor para evaluar visita de campo o medidas contractuales.",
+      "canal": "Visita de campo",
+      "responsable": "Supervisor de cobranzas",
+      "revision_humana": true
+    }
+  },
+
+  "motivos": {
+    "bateria_baja": "Batería del vehículo con caídas de voltaje en varios días; puede estar fallando y no trabajar.",
+    "evasion_senal": "Pérdida de señal GPS con patrón sospechoso; conviene revisar el equipo.",
+    "actividad_caida": "Bajó mucho su actividad frente a su propio ritmo habitual.",
+    "vispera_caida": "Trabajó poco en los dos días previos al vencimiento; probablemente no juntó la cuota.",
+    "esfuerzo_vispera": "Está trabajando más de lo normal para juntar la cuota.",
+    "sobreesfuerzo": "Maneja bastante más que su promedio; posible urgencia por recuperar ingresos.",
+    "ingresos_irregulares": "Su kilometraje diario sube y baja mucho; sus ingresos son irregulares.",
+    "madrugada": "Opera sobre todo de madrugada, un patrón asociado a mayor atraso.",
+    "cambio_zonas": "Cambió bruscamente sus zonas habituales de trabajo esta semana.",
+    "impaga_previa": "Arrastra una cuota anterior sin pagar.",
+    "atrasos_recientes": "Se atrasó en sus últimas cuotas.",
+    "demora_habitual": "Suele pagar varios días después del vencimiento.",
+    "acuerdo_fraccionado": "Tiene un acuerdo de pago fraccionado en curso.",
+    "riesgo_modelo": "El modelo lo ubica entre los contratos de mayor riesgo de la semana."
+  },
+
+  "mensajes_conductor": {
+    "PREVENCION_TEMPRANA": "Hola, ¿cómo vas? Te escribe Compa de Millennium. Te recuerdo que tu cuota vence el {fecha}. Puedes pagarla por Yape o en agente. ¡Éxitos en la jornada!",
+    "APOYO_PREVENTIVO": "Hola, te escribe Compa de Millennium. Vimos que esta semana estuvo más floja. ¿Todo bien? Si lo necesitas, podemos ver juntos una forma de pagar tu cuota del {fecha} sin que te atrases.",
+    "SEGUIMIENTO_ACUERDO_FRACCIONADO": "Hola, te escribe Compa de Millennium. Te recuerdo tu próximo abono del acuerdo para la cuota del {fecha}. Si tienes algún problema, avísanos antes y lo vemos.",
+    "COBRANZA_ACTIVA_PRIORITARIA": "Hola, te escribe Compa de Millennium. Tu cuota del {fecha} está pendiente. Necesitamos que nos confirmes hoy qué día la vas a pagar.",
+    "VERIFICACION_OPERATIVA_TALLER": "Hola, te escribe Compa de Millennium. Notamos que tu vehículo casi no ha salido estos días. ¿Está en taller o pasó algo? Cuéntanos para ayudarte con tu cuota del {fecha}.",
+    "ALERTA_TECNICA_O_EVASION": "Hola, te escribe Compa de Millennium. Estamos revisando el equipo de tu vehículo. ¿Nos confirmas si está funcionando bien? Así evitamos problemas con tu cuota del {fecha}.",
+    "REFINANCIADA_EN_SEGUIMIENTO": "Hola, te escribe Compa de Millennium. Te recuerdo tu próxima cuota del nuevo cronograma, que vence el {fecha}.",
+    "ESCALAMIENTO_EJECUCION": "",
+    "CUBIERTA_SIN_GESTION": "",
+    "OPERACION_NORMAL": ""
+  }
+}

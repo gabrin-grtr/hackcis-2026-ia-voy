@@ -1,0 +1,127 @@
+"""Pruebas del motor de cobranza y del agente Compa con datos sintéticos."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+
+from src.agente_compa.agente import AgenteCompa
+from src.agente_compa.herramientas import CajaHerramientas
+from src.motor_cobranza.configuracion import cargar_reglas
+from src.motor_cobranza.datos_prueba import generar
+from src.motor_cobranza.motor import gestionar_cartera
+
+
+@pytest.fixture
+def reglas():
+    return cargar_reglas()
+
+
+@pytest.fixture
+def entrada():
+    return generar(n_contratos=100)
+
+
+def _fila_base(**cambios):
+    fila = {
+        "codigo_cliente": "CLI9999", "codigo_unidad": "UNI9999", "num_cuota": 12,
+        "fecha_esperada": "2026-11-10", "semana_iso": 46, "mod_prob_final_bloque1": 0.99,
+        "carril_cliente": "Al dia", "impaga_al_momento_prev": 0,
+        "leasing_tasa_incumplimiento_previo": 0.0, "leasing_atrasos_ultimas_2_cuotas": 0,
+    }
+    fila.update(cambios)
+    relleno = [{**fila, "codigo_cliente": f"R{i}", "codigo_unidad": f"RU{i}", "mod_prob_final_bloque1": 0.01}
+               for i in range(9)]
+    return pd.DataFrame([fila] + relleno)
+
+
+def test_respeta_cupo_semanal(entrada, reglas):
+    gestion = gestionar_cartera(entrada, reglas)
+    por_semana = gestion.groupby("semana_iso")["en_cupo_prioritario"].mean()
+    assert all(abs(f - reglas["cupo"]["fraccion_prioritaria"]) < 0.02 for f in por_semana)
+
+
+def test_cambio_de_cupo_desde_reglas(entrada, reglas):
+    reglas["cupo"]["fraccion_prioritaria"] = 0.30
+    gestion = gestionar_cartera(entrada, reglas)
+    assert abs(gestion["en_cupo_prioritario"].mean() - 0.30) < 0.02
+
+
+def test_cliente_al_dia_sin_cobranza_agresiva(reglas):
+    gestion = gestionar_cartera(_fila_base(z_unidad_km_7d=-2.0), reglas)
+    fila = gestion[gestion["codigo_cliente"] == "CLI9999"].iloc[0]
+    assert fila["estado_gestion"] == "APOYO_PREVENTIVO"
+    assert fila["capacidad_pago"] == "Baja"
+
+
+def test_esfuerzo_de_vispera_solo_recordatorio(reglas):
+    gestion = gestionar_cartera(_fila_base(taxeo_impulso_kilometraje_vispera_cuota=1.5), reglas)
+    assert gestion.iloc[0]["estado_gestion"] == "PREVENCION_TEMPRANA"
+
+
+def test_evasion_de_senal_va_a_revision_tecnica(reglas):
+    gestion = gestionar_cartera(_fila_base(h14_firma_evasion_7d=1.0), reglas)
+    fila = gestion.iloc[0]
+    assert fila["estado_gestion"] == "ALERTA_TECNICA_O_EVASION"
+    assert bool(fila["requiere_revision_humana"])
+
+
+def test_silencio_gps_solo_no_es_evasion(reglas):
+    gestion = gestionar_cartera(_fila_base(h14_sin_gnss_frac_7d=0.9), reglas)
+    assert gestion.iloc[0]["estado_gestion"] != "ALERTA_TECNICA_O_EVASION"
+
+
+def test_mora_previa_con_vehiculo_produciendo(reglas):
+    gestion = gestionar_cartera(
+        _fila_base(carril_cliente="Con mora previa", impaga_al_momento_prev=1,
+                   leasing_tasa_incumplimiento_previo=0.4, ruta_ritmo_km_semanal_frente_a_mes=1.0),
+        reglas,
+    )
+    fila = gestion.iloc[0]
+    assert fila["estado_gestion"] == "COBRANZA_ACTIVA_PRIORITARIA"
+    assert fila["voluntad_pago"] == "Baja"
+
+
+def test_contacto_no_antes_de_la_fecha_minima(entrada, reglas):
+    gestion = gestionar_cartera(entrada, reglas)
+    fechas = gestion["momento_contacto"].dropna().loc[lambda s: s != ""].str[:5]
+    fechas = pd.to_datetime("2026/" + fechas.str[3:5] + "/" + fechas.str[:2])
+    assert (fechas >= pd.Timestamp(reglas["contacto"]["fecha_minima_contacto"])).all()
+
+
+def test_salida_sin_ubicaciones(entrada, reglas):
+    gestion = gestionar_cartera(entrada, reglas)
+    assert not any("zona" in c or "lat" in c or "lon" in c for c in gestion.columns)
+
+
+def test_agente_local_responde(entrada, reglas):
+    agente = AgenteCompa(CajaHerramientas(entrada, reglas))
+    agente._cliente = None
+    assert "cuotas_evaluadas" in agente.preguntar("resumen")
+    assert "No encontré" in agente.preguntar("explica CLI7777")
+
+
+class _ClienteFalso:
+    """Imita la API: primero pide una herramienta y luego responde con texto."""
+
+    def __init__(self):
+        self.llamadas = 0
+        self.messages = self
+
+    def create(self, **kwargs):
+        self.llamadas += 1
+        if self.llamadas == 1:
+            uso = SimpleNamespace(type="tool_use", id="t1", name="resumen", input={})
+            return SimpleNamespace(content=[uso])
+        resultado = kwargs["messages"][-1]["content"][0]
+        assert resultado["type"] == "tool_result" and "alertas_en_cupo" in resultado["content"]
+        return SimpleNamespace(content=[SimpleNamespace(type="text", text="Hay alertas para revisar.")])
+
+
+def test_agente_usa_herramientas_con_modelo(entrada, reglas):
+    agente = AgenteCompa(CajaHerramientas(entrada, reglas))
+    agente._cliente = _ClienteFalso()
+    assert agente.preguntar("¿Cómo está la cartera?") == "Hay alertas para revisar."
+    assert agente._cliente.llamadas == 2
