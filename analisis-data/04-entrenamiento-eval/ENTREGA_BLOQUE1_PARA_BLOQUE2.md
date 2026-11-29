@@ -65,18 +65,20 @@ No se excluyó ninguna variable en el proceso. El archivo contiene seis grupos d
 
 ## 3. Resultados consolidados hasta ahora
 
-### 3.1. Desempeño semanal en `exportar_bloque1.py` (semanas `39–43`, validación *rolling-origin*)
+### 3.1. Desempeño bajo corte estricto (`train <= 41`, validación exclusiva en semanas `42–43`, `994` cuotas)
 
-| Semana | Cuotas | Cupo Top 20 % | Atrasos reales | Solo pagos (captura / techo / AUC) | Splines 15v (captura / techo / AUC) | Final Bloque 1 (captura / techo / AUC) |
-| :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| `39` | `497` | `100` | `105` | `73` / `73.00 %` / `0.8919` | `69` / `69.00 %` / `0.8678` | `73` / `73.00 %` / **`0.9159`** |
-| `40` | `497` | `100` | `101` | `68` / `68.00 %` / `0.8791` | `68` / `68.00 %` / `0.8281` | `68` / `68.00 %` / **`0.9050`** |
-| `41` | `498` | `100` | `112` | `72` / `72.00 %` / `0.8855` | `69` / `69.00 %` / `0.8828` | **`73`** / **`73.00 %`** / **`0.8979`** |
-| `42` | `498` | `100` | `106` | `73` / `73.00 %` / `0.8959` | `73` / `73.00 %` / `0.8814` | **`75`** / **`75.00 %`** / **`0.9139`** |
-| `43` | `496` | `100` | `126` | `85` / `85.00 %` / `0.9181` | `84` / `84.00 %` / `0.9146` | **`89`** / **`89.00 %`** / **`0.9403`** |
+| Modelo | Captura Top 20 % (`42–43`) | Efectividad techo | Captura absoluta | AUC-ROC | PR-AUC | Captura Al día (`34` casos) | AUC Al día |
+| :--- | :--- | :--- | :--- | ---: | ---: | :--- | ---: |
+| Referencia solo pagos (`5` vars) | `156 / 232` | `78.39 %` | `67.24 %` | `0.9050` | `0.7965` | `17 / 34` (`50.00 %`) | `0.6815` |
+| Simple estadístico (`Splines`, `15` vars) | `156 / 232` | `78.39 %` | `67.24 %` | `0.8923` | `0.7634` | `13 / 34` (`38.24 %`) | `0.6752` |
+| Simple lineal (`15` vars) | `162 / 232` | `81.41 %` | `69.83 %` | `0.9073` | `0.7826` | `15 / 34` (`44.12 %`) | `0.6887` |
+| Robusto ensamble (`CatBoost + XGBoost`) | `164 / 232` | `82.41 %` | `70.69 %` | `0.9261` | `0.8227` | **`23 / 34`** (**`67.65 %`**) | `0.7874` |
+| **Final Bloque 1 (Cascada enriquecida)** | **`165 / 232`** | **`82.91 %`** | **`71.12 %`** | **`0.9264`** | **`0.8230`** | **`23 / 34`** (**`67.65 %`**) | **`0.7889`** |
 
-* **Semanas `42–43` acumuladas (`232` atrasos reales, cupo `200` en evaluación semanal):** el modelo final captura **`164 / 232`** atrasos reales frente a `158 / 232` de solo pagos (`+6` casos reales detectados). En la última semana (`43`), alcanza **`89.00 %`** del techo máximo posible del cupo Top `20 %` (`AUC-ROC = 0.9403`, `PR-AUC = 0.8821`).
-* **Mora nueva (contratos al día):** en evaluación *rolling-origin* (`semanas 39–43`), la cascada especializada con micro-dinámica eleva la efectividad Top `20 %` en clientes al día de `52.81 %` (solo pagos) a **`65.31 %`** (`+12.50` puntos porcentuales; `+23.67 %` de mejora relativa) y el `AUC` de `0.7115` a **`0.7887`**.
+* **Desglose semanal (`cupo = 100` por semana):**
+  * **Semana `42` (`498` cuotas, `106` atrasos reales):** Solo pagos `73`, `Final Bloque 1` **`75`** (`AUC = 0.9139`).
+  * **Semana `43` (`496` cuotas, `126` atrasos reales):** Solo pagos `83`, `Final Bloque 1` **`89`** (`89.00 %` del techo, `AUC = 0.9395`).
+* **Mora nueva (`carril_cliente == "Al dia"`):** bajo el mismo corte estricto (`train <= 41`, `val = 42–43`), la efectividad Top `20 %` en clientes al día sube de `50.00 %` (`17 / 34`) a **`67.65 %`** (`23 / 34`, **`+17.65` puntos**; **`+35.3 %` relativo**) y el `AUC` de `0.6815` a **`0.7889`**.
 * **Eficiencia e inferencia:** el esquema compacto de `15` variables infiere `994` cuotas en `9.9 ms` (`156.9 KB`), y el esquema maestro de `35` variables en `10.4 ms` (`193.8 KB`).
 
 ---
@@ -106,3 +108,22 @@ No se excluyó ninguna variable en el proceso. El archivo contiene seis grupos d
   2. **Ventana temporal de `14` días en el tensor secuencial:** la red `CNN + BiGRU` usó `28` días; probar ventanas más cortas (`7–14` días) con las columnas de `gps_microdinamica_diaria.parquet` (`n_viajes_dia`, `horas_drive_dia`, `hora_primer_viaje`).
   3. **Variables de contexto financiero más ricas:** incorporar monto de cuota, días transcurridos desde el último abono parcial (no solo cuota completada) y tendencia de fraccionamiento.
   4. **Ajuste de hiperparámetros con validación *rolling-origin*:** optimizar profundidad y regularización de `CatBoost`/`XGBoost` maximizando `PR-AUC` específicamente en el subgrupo `Al dia`.
+
+
+---
+
+## 5. Impacto de negocio: por qué una mejora moderada en métricas globales genera alto valor operativo
+
+Aunque en el agregado de toda la cartera la ganancia sobre un modelo de solo pagos parezca acotada (`165 / 232` frente a `156 / 232` en las semanas `42–43`, equivalente a `+9` atrasos reales adicionales capturados y `+4.52` puntos porcentuales sobre el techo del Top `20 %`), su impacto real en Millennium va mucho más allá del porcentaje global:
+
+1. **Impacto financiero directo (sin costo operativo adicional):**
+   * Se capturan `~9` casos adicionales cada dos semanas (`~18` contratos más por mes) utilizando **exactamente el mismo cupo de gestión del `20 %`**, sin ampliar el equipo de cobranzas.
+   * El mayor salto ocurre en clientes **al día** (`+35.3 %` relativo en el Top `20 %`, pasando de `17 / 34` a `23 / 34`, y `17 / 34` detectados con el carril preventivo del Bloque 2). Contener una primera caída en mora cuesta mucho menos y recupera más flujo de caja que perseguir una cuenta ya reincidente.
+2. **Seguridad de activos y gestión temprana de riesgos:**
+   * Las señales GPS (`z_unidad_km_7d`, batería baja `>= 2` días o voltaje en `0`) alertan a tiempo si la baja de actividad responde a un vehículo detenido, una falla eléctrica, un siniestro o un dispositivo sin lectura, protegiendo el activo físico del *leasing* antes de que el atraso escale a un problema de recuperación.
+3. **Mejores acuerdos, asesoramiento y retención de clientes:**
+   * Cuando un cliente sin mora previa entra al carril preventivo, cobranzas deja de aplicar un guion punitivo y pasa a una **gestión consultiva**: identificar el mejor día de pago según su ciclo real de trabajo, ofrecer fraccionamiento temprano o coordinar apoyo técnico si el vehículo presenta fallas. Esto reduce la fricción y evita que un bache operativo temporal se convierta en morosidad crónica.
+4. **Criterios de acción diferenciados en cobranzas y otras áreas:**
+   * **Cobranzas (foco principal):** separa la gestión firme (`78 %–80 %` de atraso real en casos críticos) del apoyo preventivo (`24 %–25 %` en alerta temprana), asignando el tono, el canal y el momento óptimo de contacto.
+   * **Mantenimiento y flota:** las alertas repetidas de batería baja permiten programar revisiones preventivas antes de que el vehículo quede inmovilizado y pierda días de facturación.
+   * **Soporte técnico GPS y originación:** los registros con voltaje `0` disparan mantenimiento del equipo telemático, y los patrones reales de trabajo ayudan a diseñar cronogramas de pago mejor ajustados al flujo del conductor.

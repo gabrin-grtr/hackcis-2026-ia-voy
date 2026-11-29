@@ -1,39 +1,36 @@
 # Impacto del Bloque 2 con datos reales
 
-Evaluación sobre 2,486 cuotas de las semanas 39 a 43, con las probabilidades fuera de muestra del Bloque 1 y el atraso real observado. Tasa base de atraso de 7 días o más: 22.1%. El reporte se genera con `evaluar_bloque2.py` y solo contiene cifras agregadas.
+Evaluación sobre 994 cuotas de las semanas 42 a 43, con las probabilidades fuera de muestra del Bloque 1 y el atraso real observado. Tasa base de atraso de 7 días o más: 23.3%. El reporte se genera con `evaluar_bloque2.py` y solo contiene cifras agregadas.
 
 ## Cupo prioritario (20% semanal)
 
-* Compa detecta **378 de 550 atrasos** (68.7%), frente a 371 del modelo de solo pagos.
-* De cada 100 contratos que Compa pone en el cupo, **76 efectivamente se atrasaron**.
+* Compa detecta **164 de 232 atrasos** (70.7%), frente a 156 del modelo de solo pagos.
+* De cada 100 contratos que Compa pone en el cupo, **82 efectivamente se atrasaron**.
 
 | Semana | Detectados por Compa | Detectados con solo pagos | Atrasos reales |
 | :--- | ---: | ---: | ---: |
-| 39 | 73 | 73 | 105 |
-| 40 | 68 | 68 | 101 |
-| 41 | 73 | 72 | 112 |
 | 42 | 75 | 73 | 106 |
-| 43 | 89 | 85 | 126 |
+| 43 | 89 | 83 | 126 |
 
 ## Carril preventivo para clientes al día (10% de los clientes al día por semana)
 
-Los clientes que nunca fallaron casi no entran al cupo, porque lo llenan quienes ya tienen mora. Sin embargo, de ellos salen 113 primeros atrasos en el periodo.
+Los clientes que nunca fallaron casi no entran al cupo, porque lo llenan quienes ya tienen mora. Sin embargo, de ellos salen 34 primeros atrasos en el periodo.
 
-* Solo con el cupo prioritario se detectan **16 de 113** primeros atrasos.
-* Con el carril preventivo se detectan **53 de 113** (47%), con unos 25 contactos adicionales por semana.
-* Con la misma regla usando solo el historial de pagos se detectarían 41.
-* En el carril preventivo, **30%** de los contactos efectivamente iba a atrasarse, frente al 6.9% de los clientes al día en general.
+* Solo con el cupo prioritario se detectan **3 de 34** primeros atrasos.
+* Con el carril preventivo se detectan **17 de 34** (50%), con unos 28 contactos adicionales por semana.
+* Con la misma regla usando solo el historial de pagos se detectarían 12.
+* En el carril preventivo, **25%** de los contactos efectivamente iba a atrasarse, frente al 5.7% de los clientes al día en general.
 
 ## Tasa real de atraso por gestión recomendada
 
 | Gestión | Contratos | Atraso real |
 | :--- | ---: | ---: |
-| Verificar taller o siniestro | 200 | 74% |
-| Cobranza firme | 170 | 82% |
-| Seguimiento de acuerdo | 126 | 59% |
-| Revisión técnica | 63 | 57% |
-| Apoyo preventivo | 51 | 29% |
-| Recordatorio amable | 14 | 29% |
+| Verificar taller o siniestro | 84 | 80% |
+| Cobranza firme | 74 | 78% |
+| Seguimiento de acuerdo | 46 | 72% |
+| Apoyo preventivo | 25 | 24% |
+| Revisión técnica | 22 | 59% |
+| Recordatorio amable | 4 | 25% |
 
 ## Señales calibradas con estos datos
 

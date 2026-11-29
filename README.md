@@ -17,10 +17,10 @@ La arquitectura se divide en dos bloques desacoplados:
 
 ## Resultados alcanzados en el Bloque 1
 
-Evaluación cronológica estricta (*rolling-origin*, semanas `39–43`):
+Evaluación bajo corte temporal estricto (entrenamiento únicamente hasta la semana `41`, validación ciega en las últimas dos semanas `42–43`, `994` cuotas):
 
-* **Efectividad en el cupo prioritario (Top 20 %):** en la semana `43`, el modelo final captura **`89 / 126`** atrasos reales (**`89.00 %`** del techo máximo posible del cupo, `AUC-ROC = 0.9403`, `PR-AUC = 0.8821`), frente a `85 / 126` (`85.00 %` del techo) de la referencia basada solo en pagos.
-* **Detección temprana en mora nueva (clientes al día):** al incorporar micro-dinámica de viajes y *z-scores* personalizados por unidad, la efectividad Top `20 %` en contratos sin mora previa sube de `52.81 %` (solo pagos) a **`65.31 %`** (**`+23.67 %`** de mejora relativa) y el `AUC` pasa de `0.7115` a **`0.7887`**.
+* **Efectividad en el cupo prioritario (Top 20 %):** en las semanas `42–43` (`199` alertas sobre `232` atrasos reales), el modelo final captura **`165 / 232`** atrasos reales (**`82.91 %`** del techo máximo posible, `AUC-ROC = 0.9264`, `PR-AUC = 0.8230`), frente a `156 / 232` (`78.39 %` del techo) de la referencia basada solo en pagos (`+9` atrasos reales adicionales). En la semana `43` alcanza **`89 / 100`** (`89.00 %` del techo, `AUC-ROC = 0.9395`).
+* **Detección temprana en mora nueva (clientes al día):** al incorporar micro-dinámica de viajes y *z-scores* personalizados por unidad, la efectividad Top `20 %` en contratos sin mora previa sube de `50.00 %` (`17 / 34`, solo pagos) a **`67.65 %`** (`23 / 34`, **`+35.3 %`** de mejora relativa) y el `AUC` pasa de `0.6815` a **`0.7889`**.
 * **Velocidad de inferencia:** los esquemas depurados (`15` y `35` variables) procesan ~`1,000` cuotas en alrededor de `10 ms`.
 
 ---
