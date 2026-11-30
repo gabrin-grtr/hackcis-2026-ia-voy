@@ -1,10 +1,15 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @theme {
-  --font-display: "Source Serif 4 Variable", ui-serif, Georgia, serif;
-  --font-sans: "Libre Franklin Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  --color-fondo: #F3F5F5;
+  /* Paleta de la portada: papel claro, tinta azul noche y ámbar */
+  --color-fondo: #EEF2F6;
+  --color-papel: #F5F7FA;
+  --color-acento: #F6B51E;
+  --color-acento-suave: #FDEFC8;
   --color-gris-claro: #E8ECEF;
   --color-linea: #DFE4EA;
   --color-noche: #06105A;
@@ -15,6 +20,25 @@
   --color-celeste: #85C8FF;
   --color-cielo: #0A8BE8;
   --color-taxi: #0B1FA0;
+
+  /* Colores con nombre de shadcn, usados por los componentes de components/ui */
+  --color-background: #FFFFFF;
+  --color-primary: #070F3F;
+  --color-primary-foreground: #FFFFFF;
+  --color-foreground: #070F3F;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #070F3F;
+  --color-accent: #EDF1F7;
+  --color-accent-foreground: #070F3F;
+  --color-muted: #EEF2F6;
+  --color-muted-foreground: #4E5672;
+  --color-secondary: #FFFFFF;
+  --color-secondary-foreground: #070F3F;
+  --color-border: rgba(7, 15, 63, 0.1);
+  --color-input: #DFE4EA;
+  --color-ring: #85C8FF;
+  --color-destructive: #B42318;
+  --color-destructive-foreground: #FFFFFF;
   --color-azul: #0B1FA0;
   --color-coral: #B42318;
   --color-ambar: #B54708;
@@ -41,6 +65,7 @@
 @layer base {
   button { transition-property: transform, color, background-color, box-shadow; transition-duration: 160ms; transition-timing-function: var(--ease-out); }
   button:not(:disabled):active { transform: scale(0.97); }
+  button:not(:disabled), [role='button'], [role='tab'], summary, select, label[for] { cursor: pointer; }
 }
 
 /* Esqueleto de carga: un brillo que recorre el bloque mientras llegan los datos. */
@@ -70,8 +95,20 @@
 .boton-marca { background-image: linear-gradient(135deg, #2347D6 0%, #0B1FA0 55%, #081784 100%); }
 @media (hover: hover) and (pointer: fine) { .boton-marca:hover { filter: brightness(1.12); } }
 
-/* Barra superior oscura con degradado, de la noche al azul de la marca. */
-.barra-nav { background: linear-gradient(90deg, #04081A 0%, #0B1A55 55%, #0B1FA0 100%); }
+/* Barra superior flotante y esmerilada, como la de la portada. */
+.barra-nav {
+  border: 1px solid rgba(7, 15, 63, 0.07);
+  background-color: rgba(245, 247, 250, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 12px 30px -20px rgba(7, 15, 63, 0.45);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+
+/* Lavado sobre el mapa de fondo: deja ver la ciudad sin competir con el contenido. */
+.lavado-mapa { background: linear-gradient(180deg, rgba(238, 242, 246, 0.25) 0%, rgba(238, 242, 246, 0.55) 60%, rgba(238, 242, 246, 0.7) 100%); }
+
+/* Subrayado de marcador ámbar, como el segundo renglón de la portada. */
+.resalte { background: linear-gradient(transparent 62%, rgba(246, 181, 30, 0.55) 62%, rgba(246, 181, 30, 0.55) 92%, transparent 92%); }
 
 @media (prefers-reduced-motion: reduce) {
   .ciudad-rueda-x, .ciudad-rueda-y { animation: none; }
@@ -84,12 +121,17 @@
   border: 1px solid var(--color-linea);
 }
 
-/* Titulares en serif negrita, ajustados como en la banca peruana. */
-.font-display { font-optical-sizing: auto; letter-spacing: -0.012em; }
+/* Titulares en Inter Tight, apretados como en la portada. */
+.font-display { letter-spacing: -0.022em; }
 
-/* Franja de aviso: de celeste a azul noche. */
-.franja { background: linear-gradient(100deg, var(--color-cielo) 0%, #0B2BB0 42%, var(--color-noche) 100%); }
-.banda { background: linear-gradient(120deg, #0B1FA0 0%, #06105A 100%); }
+/* Franja y banda: azul tinta con la cuadrícula de calles de la ciudad, girada como el mapa. */
+.franja, .banda {
+  background-color: #070F3F;
+  background-image:
+    repeating-linear-gradient(-12deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 46px),
+    repeating-linear-gradient(78deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 46px),
+    radial-gradient(120% 90% at 85% 10%, #18237A 0%, #0B1450 45%, #070F3F 100%);
+}
 
 .barra-scroll::-webkit-scrollbar { width: 8px; }
 .barra-scroll::-webkit-scrollbar-thumb { background: var(--color-linea); border-radius: 8px; }

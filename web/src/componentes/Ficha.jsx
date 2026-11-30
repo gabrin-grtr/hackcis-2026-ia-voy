@@ -4,6 +4,7 @@ import { CUADRANTES, Nivel, Placa, claveAlerta, cuadranteDe, porcentaje } from '
 import Mascota, { estadoPorCuadrante } from './Mascota.jsx'
 import ControlSeguimiento from './Seguimiento.jsx'
 import { SUPUESTOS, estadoConductor } from '../programa.js'
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 
 const CONSEJO = {
   crisis: 'Este caso es urgente: no puede trabajar igual y ya venía atrasándose. Hablemos hoy.',
@@ -37,9 +38,9 @@ function Cuadro({ activo }) {
   )
 }
 
-function Dato({ titulo, children }) {
+function Dato({ titulo, children, className }) {
   return (
-    <div>
+    <div className={className}>
       <dt className="text-xs text-niebla">{titulo}</dt>
       <dd className="mt-0.5 text-sm font-semibold">{children}</dd>
     </div>
@@ -79,9 +80,9 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
           </div>
           <Nivel nivel={alerta.nivel_riesgo} />
         </header>
-        <button onClick={onVerPerfil} className="mt-4 w-full rounded-lg bg-fondo px-4 py-2.5 text-left text-sm font-semibold ring-1 ring-linea transition-colors hover:bg-fondo">
+        <InteractiveHoverButton onClick={onVerPerfil} className="mt-4 w-full px-4 py-2.5 text-sm font-semibold">
           Ver perfil completo: actividad, historial y comparación con la flota
-        </button>
+        </InteractiveHoverButton>
 
         <div className="mt-5 flex items-center gap-3 rounded-lg bg-fondo p-3 ring-1 ring-linea">
           <Mascota estado={aprobado ? 'feliz' : estadoPorCuadrante(cuadranteDe(alerta))} tamano={52} className="shrink-0" />
@@ -98,7 +99,7 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
         ))}
 
         <dl className="mt-6 grid gap-4 rounded-lg bg-fondo p-4 ring-1 ring-linea sm:grid-cols-2">
-          <div className="sm:col-span-2"><Dato titulo="Qué hacer">{alerta.accion_recomendada}</Dato></div>
+          <Dato titulo="Qué hacer" className="sm:col-span-2">{alerta.accion_recomendada}</Dato>
           <Dato titulo="Canal">{alerta.canal}</Dato>
           <Dato titulo="Responsable">{alerta.responsable}</Dato>
           <Dato titulo="Cuándo contactar">{alerta.momento_contacto || 'Sin contacto'}</Dato>
@@ -156,14 +157,11 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
                   Mensaje aprobado para envío
                 </motion.p>
               ) : (
-                <motion.button
-                  key="btn"
-                  whileTap={{ scale: 0.97 }}
-                  onClick={() => onAprobar(mensaje)}
-                  className="mt-3 rounded boton-marca px-5 py-2.5 font-bold text-white transition-colors"
-                >
-                  Aprobar mensaje
-                </motion.button>
+                <motion.div key="btn" className="mt-3">
+                  <InteractiveHoverButton onClick={() => onAprobar(mensaje)} className="w-auto px-6 py-2.5 font-bold">
+                    Aprobar mensaje
+                  </InteractiveHoverButton>
+                </motion.div>
               )}
             </AnimatePresence>
           </div>
@@ -184,9 +182,9 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
         </div>
 
         {alerta.mensaje_conductor && (
-          <button onClick={onVerCelular} className="mt-4 block text-sm font-semibold text-tinta underline decoration-taxi decoration-2 underline-offset-4 hover:text-taxi">
+          <InteractiveHoverButton onClick={onVerCelular} className="mt-4 w-auto px-6 py-2 text-sm font-semibold">
             Ver cómo le llega en su celular
-          </button>
+          </InteractiveHoverButton>
         )}
       </motion.aside>
     </AnimatePresence>

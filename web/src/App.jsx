@@ -13,8 +13,12 @@ import Puntualidad from './componentes/Puntualidad.jsx'
 import CelularConductor from './componentes/CelularConductor.jsx'
 import PerfilVehiculo from './componentes/PerfilVehiculo.jsx'
 import Inicio from './componentes/Inicio.jsx'
-import BarraNav from './componentes/BarraNav.jsx'
+import PortadaCompa from './componentes/PortadaCompa.jsx'
+import BarraNav, { VISTAS } from './componentes/BarraNav.jsx'
+import { CiudadFondo } from './componentes/goride/goride.tsx'
+import { TEMA } from './componentes/goride/tema.js'
 import Resultados from './componentes/Resultados.jsx'
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 
 function Contador({ valor }) {
   const cuenta = useMotionValue(0)
@@ -44,8 +48,49 @@ export default function App() {
   const [aprobados, setAprobados] = useState({})
   const [filtro, setFiltro] = useState('Todos')
   const [chatAbierto, setChatAbierto] = useState(false)
-  const [vista, setVista] = useState('radar')
   const [usuario, setUsuario] = useState(leerSesion)
+  const [ancla, setAncla] = useState(() => window.location.hash)
+
+  // Rutas por ancla, para que el botón atrás del navegador funcione:
+  //   (sin ancla) o #inicio  → portada
+  //   #entrar / #demo        → login (o, con sesión, directo al panel)
+  //   #vista-<sección>       → enlace de la portada a una sección del panel
+  //   #panel/<sección>       → el intranet; cada cambio de sección queda en el historial
+  useEffect(() => {
+    const alCambiar = () => setAncla(window.location.hash)
+    window.addEventListener('hashchange', alCambiar)
+    window.addEventListener('popstate', alCambiar)
+    return () => { window.removeEventListener('hashchange', alCambiar); window.removeEventListener('popstate', alCambiar) }
+  }, [])
+
+  const SECCIONES = VISTAS.map((v) => v.id)
+  const enPanel = ancla.startsWith('#panel/')
+  const vista = enPanel && SECCIONES.includes(ancla.slice(7)) ? ancla.slice(7) : 'radar'
+
+  function navegar(hash, { reemplazar = false } = {}) {
+    const url = window.location.pathname + window.location.search + hash
+    if (reemplazar) history.replaceState(null, '', url)
+    else history.pushState(null, '', url)
+    setAncla(hash)
+  }
+
+  function irAPortada() {
+    setChatAbierto(false)
+    navegar('')
+    window.scrollTo({ top: 0 })
+  }
+
+  // Con sesión abierta, los enlaces de la portada al login o a una sección van directo al panel,
+  // reemplazando la entrada para que atrás siga llevando a la portada.
+  useEffect(() => {
+    if (!usuario) return
+    if (ancla === '#entrar' || ancla === '#demo') navegar('#panel/radar', { reemplazar: true })
+    else if (ancla.startsWith('#vista-')) navegar(`#panel/${SECCIONES.includes(ancla.slice(7)) ? ancla.slice(7) : 'radar'}`, { reemplazar: true })
+    else if (enPanel && !SECCIONES.includes(ancla.slice(7))) navegar('#panel/radar', { reemplazar: true })
+  }, [usuario, ancla]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Al cambiar de sección (también con atrás y adelante), la página vuelve arriba.
+  useEffect(() => { if (enPanel) window.scrollTo({ top: 0 }) }, [vista, enPanel])
   const [acuerdos, setAcuerdos] = useState({})
   const [seguimiento, setSeguimiento] = useState({})
   const [perfilDe, setPerfilDe] = useState(null)
@@ -69,7 +114,7 @@ export default function App() {
   }
 
   function irA(id, ancla) {
-    setVista(id)
+    if (id !== vista || !enPanel) navegar(`#panel/${id}`)
     if (ancla) {
       // Se repite cuando la vista terminó de cargar sus datos, porque eso puede mover la página.
       const ir = (suave) => document.getElementById(ancla)?.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' })
@@ -129,20 +174,32 @@ export default function App() {
   }
 
   if (!usuario) {
-    return (
-      <Inicio
-        resumen={datos ? { semana: datos.alertas[0]?.semana_iso, alertas: datos.resumen.alertas_en_cupo } : null}
-        onEntrar={(quien) => { guardarSesion(quien); setUsuario(quien); setVista('radar'); window.scrollTo({ top: 0 }) }}
-      />
-    )
+    const pedido = ancla.startsWith('#vista-') ? ancla.slice(7) : ancla.startsWith('#panel/') ? ancla.slice(7) : 'radar'
+    const destino = SECCIONES.includes(pedido) ? pedido : 'radar'
+    if (ancla === '#entrar' || ancla === '#demo' || ancla.startsWith('#vista-') || enPanel) {
+      return (
+        <Inicio
+          automatico={ancla !== '#entrar'}
+          resumen={datos ? { semana: datos.alertas[0]?.semana_iso, alertas: datos.resumen.alertas_en_cupo } : null}
+          // El login se reemplaza por el panel: desde el panel, atrás vuelve a la portada.
+          onEntrar={(quien) => { guardarSesion(quien); setUsuario(quien); navegar(`#panel/${destino}`, { reemplazar: true }); window.scrollTo({ top: 0 }) }}
+        />
+      )
+    }
+    return <PortadaCompa />
   }
+
+  // Con sesión, la portada sigue disponible: el logo y el botón atrás llevan a ella.
+  if (!enPanel && !ancla.startsWith('#vista-') && ancla !== '#entrar' && ancla !== '#demo') return <PortadaCompa />
 
   if (!datos) {
     return (
       <>
-        <div className="barra-nav h-[68px]" />
+        <CiudadFondo theme={TEMA} />
+        <div className="lavado-mapa pointer-events-none fixed inset-0 -z-10" />
+        <div className="sticky top-3 px-3 sm:px-4"><div className="barra-nav mx-auto h-[62px] max-w-7xl rounded-2xl" /></div>
         <main className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8" aria-busy="true" aria-label="Cargando la cartera">
-          <div className="grid gap-10 rounded-2xl bg-white px-6 py-10 lg:grid-cols-[1fr_1.05fr] lg:px-12">
+          <div className="grid gap-10 rounded-3xl bg-white/85 px-6 py-10 backdrop-blur-sm lg:grid-cols-[1fr_1.05fr] lg:px-12">
             <div className="space-y-4">
               <span className="esqueleto block h-6 w-64 rounded-full" />
               <span className="esqueleto block h-12 w-full rounded" />
@@ -165,13 +222,15 @@ export default function App() {
   const gestionados = alertas.filter((a) => (seguimiento[claveAlerta(a)]?.estado ?? 'pendiente') !== 'pendiente').length
   const encabezado = (titulo, texto) => (
     <div className="mb-8 max-w-3xl">
-      <h1 className="font-display text-4xl font-extrabold leading-tight text-tinta">{titulo}</h1>
+      <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-tinta sm:text-5xl">{titulo}</h1>
       {texto && <p className="mt-2 text-lg text-niebla">{texto}</p>}
     </div>
   )
 
   return (
     <>
+      <CiudadFondo theme={TEMA} />
+      <div className="lavado-mapa pointer-events-none fixed inset-0 -z-10" />
       <BarraNav
         vista={vista}
         onVista={irA}
@@ -182,7 +241,8 @@ export default function App() {
         enLinea={datos.enLinea}
         origen={datos.origen}
         onCambiarDatos={() => entradaArchivo.current?.click()}
-        onSalir={() => { guardarSesion(null); setUsuario(null); setChatAbierto(false) }}
+        onPortada={irAPortada}
+        onSalir={() => { guardarSesion(null); setUsuario(null); irAPortada() }}
       />
       <input ref={entradaArchivo} type="file" accept=".csv,.parquet" className="hidden" onChange={alSubir} />
       <div className="mx-auto max-w-7xl px-4 pt-8 pb-32 sm:px-6 lg:px-8">
@@ -191,25 +251,26 @@ export default function App() {
         <motion.main key={vista} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18, ease: 'easeOut' }}>
         {vista === 'radar' && (
           <>
-        <section className="grid items-center gap-10 rounded-2xl bg-gradient-to-br from-white via-white to-[#E9F0FF] px-6 py-10 lg:grid-cols-[1fr_1.05fr] lg:px-12 lg:py-12">
+        <section className="grid items-center gap-10 rounded-3xl border border-white/70 bg-white/80 px-6 py-10 shadow-[0_24px_60px_-40px_rgba(7,15,63,.45)] backdrop-blur-md lg:grid-cols-[1fr_1.05fr] lg:px-12 lg:py-12">
           <div>
-            <p className="mb-5 inline-block rounded-full bg-fondo px-3 py-1 text-sm italic text-tinta">Corte de la semana {alertas[0]?.semana_iso ?? ''}, cupo del {Math.round((datos.cupo?.fraccion_prioritaria ?? 0.2) * 100)} % de la cartera</p>
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-tinta/10 bg-white py-1 pr-3 pl-1 text-sm text-tinta">
+              <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-tinta px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white"><span className="size-1.5 rounded-full bg-acento" />Semana {alertas[0]?.semana_iso ?? ''}</span>Cupo del {Math.round((datos.cupo?.fraccion_prioritaria ?? 0.2) * 100)} % de la cartera</p>
             <motion.h1
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
-              className="font-display text-4xl font-extrabold leading-[1.08] text-tinta sm:text-5xl lg:text-[3.4rem]"
+              className="font-display text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-tinta sm:text-5xl lg:text-[3.6rem]"
             >
-              <span className=""><Contador valor={total} /> conductores</span> necesitan una llamada antes de su próxima cuota.
+              <span className="resalte"><Contador valor={total} /> conductores</span> necesitan una llamada antes de su próxima cuota.
             </motion.h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-tinta/80">
               Compa cruza el GPS de cada vehículo con su historial de pagos para avisarte hasta dos semanas antes,
               explicarte por qué y decirte qué hacer con cada uno.
             </p>
             <dl className="mt-8 grid max-w-xl grid-cols-3 gap-6 border-t border-linea pt-6">
-              <div><dt className="text-xs text-niebla">En nivel crítico</dt><dd className="font-display text-4xl font-bold text-coral">{datos.resumen.criticas}</dd></div>
-              <div><dt className="text-xs text-niebla">No pueden trabajar igual</dt><dd className="font-display text-4xl font-bold text-ambar">{cifras.noPueden}</dd></div>
-              <div><dt className="text-xs text-niebla">Venían al día</dt><dd className="font-display text-4xl font-bold text-turquesa">{cifras.alDiaEnRiesgo}</dd></div>
+              <div><dt className="text-xs text-niebla">En nivel crítico</dt><dd className="font-display text-4xl font-semibold text-coral">{datos.resumen.criticas}</dd></div>
+              <div><dt className="text-xs text-niebla">No pueden trabajar igual</dt><dd className="font-display text-4xl font-semibold text-ambar">{cifras.noPueden}</dd></div>
+              <div><dt className="text-xs text-niebla">Venían al día</dt><dd className="font-display text-4xl font-semibold text-turquesa">{cifras.alDiaEnRiesgo}</dd></div>
             </dl>
             {primero && (
               <motion.div
@@ -218,26 +279,26 @@ export default function App() {
                 transition={{ delay: 0.35, duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
                 className="mt-8 flex items-end gap-3"
               >
-                <Mascota estado="tranquilo" tamano={72} className="shrink-0" />
-                <div className="mb-3 max-w-md rounded-xl rounded-bl-sm bg-fondo px-4 py-3">
+                <Mascota estado="tranquilo" tamano={72} className="hidden shrink-0 sm:block" />
+                <div className="max-w-md rounded-xl bg-fondo px-4 py-3 sm:mb-3 sm:rounded-bl-sm">
                   <p className="text-sm leading-relaxed">
-                    Hola, soy Compa. Te sugiero empezar por <b className="font-display">{primero.codigo_unidad}</b>: {primero.motivo_principal.charAt(0).toLowerCase() + primero.motivo_principal.slice(1)}
+                    Hola, soy Compa. Te sugiero empezar por <b>{primero.codigo_unidad}</b>: {primero.motivo_principal.charAt(0).toLowerCase() + primero.motivo_principal.slice(1)}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button onClick={() => abrirCaso(claveAlerta(primero))} className="boton-marca rounded px-4 py-2 text-sm font-bold text-white">
+                    <InteractiveHoverButton onClick={() => abrirCaso(claveAlerta(primero))} className="w-auto px-5 py-2 text-sm font-bold">
                       Ver su ficha
-                    </button>
-                    <button onClick={() => setChatAbierto(true)} className="rounded px-4 py-2 text-sm font-bold text-tinta ring-1 ring-tinta hover:bg-fondo">
+                    </InteractiveHoverButton>
+                    <InteractiveHoverButton onClick={() => setChatAbierto(true)} className="w-auto px-5 py-2 text-sm font-bold">
                       Conversar con Compa
-                    </button>
+                    </InteractiveHoverButton>
                   </div>
                 </div>
               </motion.div>
             )}
           </div>
-          <div className="banda rounded-2xl p-5 text-white sm:p-6">
+          <div className="banda rounded-3xl p-5 text-white shadow-[0_30px_60px_-30px_rgba(7,15,63,.6)] sm:p-6">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-display text-2xl font-bold">Radar de la semana</h2>
+              <h2 className="flex items-center gap-2 font-display text-2xl font-semibold"><span className="size-2 rounded-full bg-acento" />Radar de la semana</h2>
               <p className="text-xs text-white/70">Al centro, el mayor riesgo. Toca un punto para ver su perfil.</p>
             </div>
             <Radar alertas={alertas} seleccion={seleccion} seguimiento={seguimiento} onSeleccionar={(clave) => { setSeleccion(clave); setPerfilDe(clave) }} />
@@ -252,13 +313,13 @@ export default function App() {
           </div>
         </section>
 
-            <section className="mt-8 flex flex-col gap-5 rounded-2xl bg-white px-6 py-6 sm:flex-row sm:items-center sm:justify-between lg:px-12">
+            <section className="mt-8 flex flex-col gap-5 rounded-3xl border border-white/70 bg-white/85 px-6 py-6 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between lg:px-12">
               <p className="text-lg text-tinta">
                 <b>{alertas.length - gestionados}</b> casos por gestionar esta semana{primero ? <>. El primero en la cola es <b>{primero.codigo_unidad}</b>.</> : '.'}
               </p>
               <div className="flex flex-wrap gap-3">
-                <button onClick={() => (primero ? abrirCaso(claveAlerta(primero)) : irA('casos'))} className="boton-marca rounded px-5 py-2.5 text-sm font-bold text-white">Ir a los casos</button>
-                <button onClick={() => irA('prevencion')} className="rounded px-5 py-2.5 text-sm font-bold text-tinta ring-1 ring-tinta hover:bg-fondo">Ver la prevención</button>
+                <InteractiveHoverButton onClick={() => (primero ? abrirCaso(claveAlerta(primero)) : irA('casos'))} className="w-auto px-6 py-2.5 text-sm font-bold">Ir a los casos</InteractiveHoverButton>
+                <InteractiveHoverButton onClick={() => irA('prevencion')} className="w-auto px-6 py-2.5 text-sm font-bold">Ver la prevención</InteractiveHoverButton>
               </div>
             </section>
           </>
@@ -267,7 +328,7 @@ export default function App() {
         {vista === 'casos' && (
           <>
             {encabezado('Casos de la semana', 'Elige un conductor para ver por qué está en alerta, qué hacer y registrar el seguimiento.')}
-        <section className="grid gap-8 pb-8 lg:grid-cols-[1.05fr_1fr]">
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-8 pb-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
           <Cola alertas={alertas} seleccion={seleccion} onSeleccionar={seleccionar} aprobados={aprobados} acuerdos={acuerdos} seguimiento={seguimiento} filtro={filtro} onFiltro={setFiltro} />
           <div id="ficha" className="lg:sticky lg:top-[92px] lg:self-start">
             <Ficha
@@ -299,16 +360,16 @@ export default function App() {
 
         {vista === 'prevencion' && (
           <>
-        <section className="banda flex flex-col gap-6 rounded-2xl px-6 py-9 text-white sm:flex-row sm:items-center sm:px-12">
+        <section className="banda flex flex-col gap-6 rounded-3xl px-6 py-9 text-white sm:flex-row sm:items-center sm:px-12">
           <span className="grid size-24 shrink-0 place-items-center rounded-full bg-white/10"><Mascota estado="feliz" tamano={76} /></span>
           <div>
-            <h2 className="font-display text-3xl font-bold leading-tight">Prevenir sale más barato que cobrar</h2>
+            <h1 className="font-display text-3xl font-semibold leading-tight sm:text-4xl">Prevenir sale más barato que cobrar</h1>
             <p className="mt-2 max-w-2xl text-white/85">
               {cifras.alDiaEnRiesgo} de los conductores en alerta venían pagando a tiempo. Compa propone una medida para cada uno antes de que lleguen a la mora.
             </p>
-            <button onClick={() => document.getElementById('titulo-prevencion')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="mt-5 rounded bg-celeste px-6 py-3 text-sm font-bold text-tinta hover:bg-white">
+            <InteractiveHoverButton onClick={() => document.getElementById('titulo-prevencion')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="mt-5 w-auto border-transparent px-7 py-3 text-sm font-bold">
               Ver las medidas preventivas
-            </button>
+            </InteractiveHoverButton>
           </div>
         </section>
 
@@ -324,17 +385,17 @@ export default function App() {
         )}
         </motion.main>
 
-        <footer className="mt-10 grid gap-8 rounded-2xl bg-white px-6 py-10 text-sm sm:grid-cols-3 lg:px-12">
+        <footer className="mt-10 grid gap-8 rounded-3xl border border-white/70 bg-white/85 px-6 backdrop-blur-md py-10 text-sm sm:grid-cols-3 lg:px-12">
           <div>
-            <p className="font-display text-lg font-bold">Compa</p>
+            <p className="font-display text-lg font-semibold">Compa</p>
             <p className="mt-2 leading-relaxed text-niebla">Radar preventivo de cobranzas para el leasing de motos y taxis de Millennium. Hack[CIS] UNI 2026.</p>
           </div>
           <div>
-            <p className="font-display text-lg font-bold">Cómo decide</p>
+            <p className="font-display text-lg font-semibold">Cómo decide</p>
             <p className="mt-2 leading-relaxed text-niebla">El modelo estima el riesgo de cada cuota; las reglas de cobranza definen la acción, el canal y el responsable.</p>
           </div>
           <div>
-            <p className="font-display text-lg font-bold">Privacidad</p>
+            <p className="font-display text-lg font-semibold">Privacidad</p>
             <p className="mt-2 leading-relaxed text-niebla">Compa recomienda; las personas deciden. Ninguna medida contractual se aplica sin revisión humana y la web no muestra ubicaciones ni rutas.</p>
           </div>
         </footer>
@@ -342,11 +403,12 @@ export default function App() {
 
       <motion.button
         onClick={() => setChatAbierto((v) => !v)}
-        className="fixed right-4 bottom-6 z-50 flex w-24 flex-col items-center gap-1 rounded-2xl bg-white py-3 text-xs font-bold text-marca shadow-[0_6px_24px_rgba(7,15,63,.14)] sm:right-6"
+        className="fixed right-4 bottom-4 z-50 flex size-16 flex-col items-center justify-center gap-1 rounded-full border border-tinta/5 bg-white text-xs font-semibold text-tinta shadow-[0_12px_30px_-10px_rgba(7,15,63,.35)] sm:right-6 sm:bottom-6 sm:size-auto sm:w-24 sm:rounded-2xl sm:py-3"
         aria-expanded={chatAbierto}
+        aria-label={chatAbierto ? 'Cerrar el chat con Compa' : 'Pregúntale a Compa'}
       >
         <Mascota estado={chatAbierto ? 'feliz' : 'tranquilo'} tamano={38} />
-        {chatAbierto ? 'Cerrar' : 'Pregúntale'}
+        <span className="hidden sm:block">{chatAbierto ? 'Cerrar' : 'Pregúntale'}</span>
       </motion.button>
       <AnimatePresence>
         {perfilDe && alertas.find((a) => claveAlerta(a) === perfilDe) && (

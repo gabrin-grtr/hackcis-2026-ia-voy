@@ -7,7 +7,7 @@ const R = 186
 const ENTRADA = 2.4
 const VUELTA = 7
 
-// Colores pensados para leerse sobre el disco azul noche.
+// Colores pensados para leerse sobre el disco azul tinta (el mismo de la portada).
 export const COLOR_RADAR = {
   'Crítico': '#FF6B5E',
   Alto: '#FFB547',
@@ -76,7 +76,7 @@ export default function Radar({ alertas, seleccion, seguimiento = {}, onSeleccio
 
   const etiqueta = (clave, posicion) => (
     <div className={`absolute ${posicion} max-w-[8.5rem] leading-tight sm:max-w-[11rem]`}>
-      <span className="block font-display text-3xl font-bold text-white">{conteo[clave]}</span>
+      <span className="block font-display text-3xl font-semibold text-white">{conteo[clave]}</span>
       <span className="block text-sm font-semibold text-white">{CUADRANTES[clave].titulo}</span>
       <span className="block text-xs text-white/60">{CUADRANTES[clave].detalle}</span>
     </div>
@@ -91,23 +91,23 @@ export default function Radar({ alertas, seleccion, seguimiento = {}, onSeleccio
       {etiqueta('leve', 'bottom-0 left-0')}
       {etiqueta('prioriza', 'bottom-0 right-0 text-right')}
 
-      <svg viewBox="0 0 400 400" className="absolute inset-[9%] h-[82%] w-[82%] overflow-visible" role="img"
+      <svg viewBox="0 0 400 400" className="absolute inset-[9%] h-[82%] w-[82%] overflow-visible" role="group"
         aria-label="Radar de riesgo: mientras más cerca del centro, mayor probabilidad de atraso">
         <defs>
           <radialGradient id="disco" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#1A3BC4" />
-            <stop offset="55%" stopColor="#0E2290" />
-            <stop offset="100%" stopColor="#071356" />
+            <stop offset="0%" stopColor="#1B2770" />
+            <stop offset="60%" stopColor="#0E1650" />
+            <stop offset="100%" stopColor="#080F3A" />
           </radialGradient>
           <linearGradient id="haz" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#85C8FF" stopOpacity="0" />
-            <stop offset="100%" stopColor="#85C8FF" stopOpacity=".38" />
+            <stop offset="0%" stopColor="#F6B51E" stopOpacity="0" />
+            <stop offset="100%" stopColor="#F6B51E" stopOpacity=".26" />
           </linearGradient>
           <clipPath id="recorte"><circle cx={C} cy={C} r={R} /></clipPath>
         </defs>
 
         {/* Disco y sectores */}
-        <circle cx={C} cy={C} r={R + 8} fill="none" stroke="#85C8FF" strokeOpacity=".18" strokeWidth="1" />
+        <circle cx={C} cy={C} r={R + 8} fill="none" stroke="#FFFFFF" strokeOpacity=".12" strokeWidth="1" />
         <circle cx={C} cy={C} r={R} fill="url(#disco)" />
         {Object.entries(SECTORES).map(([clave, [desde, hasta]]) => (
           <path key={clave} d={sector(desde, hasta, R)} fill={TINTE[clave]} opacity={clave === 'crisis' ? 0.12 : 0.05} />
@@ -119,20 +119,20 @@ export default function Radar({ alertas, seleccion, seguimiento = {}, onSeleccio
           const largo = g % 30 === 0 ? 9 : 4
           return (
             <line key={g} x1={C + R * Math.cos(a)} y1={C + R * Math.sin(a)} x2={C + (R - largo) * Math.cos(a)} y2={C + (R - largo) * Math.sin(a)}
-              stroke="#BFD9FF" strokeOpacity={g % 30 === 0 ? 0.55 : 0.25} />
+              stroke="#FFFFFF" strokeOpacity={g % 30 === 0 ? 0.45 : 0.18} />
           )
         })}
 
         {/* Anillos rotulados con el riesgo que representan */}
         {anillos.map((a) => (
           <g key={a.r}>
-            <circle cx={C} cy={C} r={a.r} fill="none" stroke="#BFD9FF" strokeOpacity=".28" strokeDasharray="2 4" />
-            <rect x={C - a.r - 15} y={C - 7.5} width="30" height="15" rx="3" fill="#071356" />
-            <text x={C - a.r} y={C + 3.5} textAnchor="middle" className="fill-[#BFD9FF] text-[9.5px] font-semibold">{a.prob} %</text>
+            <circle cx={C} cy={C} r={a.r} fill="none" stroke="#FFFFFF" strokeOpacity=".2" strokeDasharray="2 4" />
+            <rect x={C - a.r - 15} y={C - 7.5} width="30" height="15" rx="7.5" fill="#080F3A" stroke="#FFFFFF" strokeOpacity=".14" />
+            <text x={C - a.r} y={C + 3.5} textAnchor="middle" className="fill-white/80 text-[9.5px] font-semibold">{a.prob} %</text>
           </g>
         ))}
-        <line x1={C} y1={C - R} x2={C} y2={C + R} stroke="#BFD9FF" strokeOpacity=".22" />
-        <line x1={C - R} y1={C} x2={C + R} y2={C} stroke="#BFD9FF" strokeOpacity=".22" />
+        <line x1={C} y1={C - R} x2={C} y2={C + R} stroke="#FFFFFF" strokeOpacity=".14" />
+        <line x1={C - R} y1={C} x2={C + R} y2={C} stroke="#FFFFFF" strokeOpacity=".14" />
 
         {/* Barrido: una vuelta de entrada y luego un giro lento */}
         {!reducido && (
@@ -140,7 +140,7 @@ export default function Radar({ alertas, seleccion, seguimiento = {}, onSeleccio
             <g>
               <animateTransform attributeName="transform" type="rotate" from={`-90 ${C} ${C}`} to={`270 ${C} ${C}`} dur={`${VUELTA}s`} repeatCount="indefinite" />
               <path d={`M ${C} ${C} L ${C + R} ${C} A ${R} ${R} 0 0 0 ${C + R * Math.cos(-0.7)} ${C + R * Math.sin(-0.7)} Z`} fill="url(#haz)" />
-              <line x1={C} y1={C} x2={C + R} y2={C} stroke="#BFE2FF" strokeWidth="1.6" strokeOpacity=".9" />
+              <line x1={C} y1={C} x2={C + R} y2={C} stroke="#F6B51E" strokeWidth="1.6" strokeOpacity=".85" />
             </g>
           </g>
         )}
@@ -175,17 +175,17 @@ export default function Radar({ alertas, seleccion, seguimiento = {}, onSeleccio
               aria-label={`${p.alerta.codigo_unidad}, riesgo ${Math.round(p.alerta.probabilidad_atraso * 100)} %, ${estadoCaso}. Abrir perfil`}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSeleccionar(p.clave)}
             >
-              <circle cx={p.x} cy={p.y} r={14} fill="transparent" />
+              <circle cx={p.x} cy={p.y} r={17} fill="transparent" />
               {activo && !reducido && (
                 <circle cx={p.x} cy={p.y} r={tamano} fill="none" stroke={color} strokeWidth="2">
                   <animate attributeName="r" values={`${tamano};${tamano + 14}`} dur="1.6s" repeatCount="indefinite" />
                   <animate attributeName="stroke-opacity" values="0.9;0" dur="1.6s" repeatCount="indefinite" />
                 </circle>
               )}
-              {activo && <circle cx={p.x} cy={p.y} r={tamano + 5} fill="none" stroke="#FFFFFF" strokeWidth="1.5" />}
+              {activo && <circle cx={p.x} cy={p.y} r={tamano + 5} fill="none" stroke="#F6B51E" strokeWidth="2" />}
               <circle
                 cx={p.x} cy={p.y} r={tamano}
-                fill={alDia ? '#0B1C7A' : color}
+                fill={alDia ? '#0E1650' : color}
                 stroke={alDia ? color : '#FFFFFF'}
                 strokeWidth={alDia ? 2.5 : 1.5}
                 className="transition-transform duration-150 group-hover:scale-125 group-focus-visible:scale-125"
@@ -196,7 +196,7 @@ export default function Radar({ alertas, seleccion, seguimiento = {}, onSeleccio
               )}
               {cerrado && <path d={`M ${p.x - 3} ${p.y} l 2 2.5 l 4 -5`} stroke="#FFFFFF" strokeWidth="1.6" fill="none" strokeLinecap="round" />}
               {rotular && (
-                <text x={p.x + tamano + 5} y={p.y + 3.5} className="fill-white text-[10px] font-bold" style={{ paintOrder: 'stroke', stroke: '#071356', strokeWidth: 3 }}>
+                <text x={p.x + tamano + 5} y={p.y + 3.5} className="fill-white text-[10px] font-bold" style={{ paintOrder: 'stroke', stroke: '#080F3A', strokeWidth: 3 }}>
                   {p.alerta.codigo_unidad}
                 </text>
               )}
@@ -206,7 +206,7 @@ export default function Radar({ alertas, seleccion, seguimiento = {}, onSeleccio
 
         {encima && (
           <g pointerEvents="none">
-            <rect x={Math.min(encima.x + 12, 300)} y={encima.y - 40} width="104" height="34" rx="6" fill="#FFFFFF" />
+            <rect x={Math.min(encima.x + 12, 300)} y={encima.y - 40} width="104" height="34" rx="9" fill="#FFFFFF" />
             <text x={Math.min(encima.x + 12, 300) + 9} y={encima.y - 26} className="fill-[#070F3F] text-[11px] font-bold">
               {encima.alerta.codigo_unidad}  {Math.round(encima.alerta.probabilidad_atraso * 100)} %
             </text>

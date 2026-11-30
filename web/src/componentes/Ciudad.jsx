@@ -63,7 +63,8 @@ function useCiudad() {
   }, [])
 }
 
-export default function Ciudad({ fase = 'ciudad' }) {
+// claro: solo vehículos y anillos, para dibujarlos sobre el mapa de papel de la portada.
+export default function Ciudad({ fase = 'ciudad', claro = false }) {
   const c = useCiudad()
   const radar = fase === 'radar'
   return (
@@ -82,6 +83,7 @@ export default function Ciudad({ fase = 'ciudad' }) {
         <clipPath id="ciudad-tierra"><path d={c.tierra} /></clipPath>
       </defs>
 
+      {!claro && <>
       <rect width="1440" height="900" fill="#04081A" />
       <path d={c.tierra} fill="url(#ciudad-fondo)" />
       <path d={c.borde} fill="none" stroke="#85C8FF" strokeOpacity=".25" strokeWidth="1.5" />
@@ -96,21 +98,22 @@ export default function Ciudad({ fase = 'ciudad' }) {
           <circle key={x} cx={x} cy={y} r={r} fill="#FFB547" opacity=".12" filter="url(#ciudad-halo)" />
         ))}
       </g>
+      </>}
 
       <g transform="rotate(-14 900 450)">
         {c.puntos.map((p, i) => (
           <g key={i} className="ciudad-punto" style={{ transform: radar ? `translate(${p.dx}px, ${p.dy}px)` : 'translate(0px, 0px)', transitionDelay: `${(i % 23) * 18}ms` }}>
             <g className={radar ? '' : p.ejeX ? 'ciudad-rueda-x' : 'ciudad-rueda-y'} style={{ animationDuration: `${p.dur}s`, animationDelay: `${p.retraso}s` }}>
               <line x1={p.x} y1={p.y} x2={p.ejeX ? p.x - 14 : p.x} y2={p.ejeX ? p.y : p.y - 14} stroke={p.color} strokeOpacity={radar ? 0 : 0.2} strokeWidth="1.2" strokeLinecap="round" />
-              <circle cx={p.x} cy={p.y} r={p.r} fill={p.color} filter="url(#ciudad-brillo)" />
+              <circle cx={p.x} cy={p.y} r={claro ? p.r + 1 : p.r} fill={p.color} stroke={claro ? '#FFFFFF' : 'none'} strokeWidth="1.2" filter={claro ? undefined : 'url(#ciudad-brillo)'} />
             </g>
           </g>
         ))}
       </g>
 
       <g className="ciudad-anillos" style={{ opacity: radar ? 1 : 0 }}>
-        {[60, 120, 180, 240].map((r) => <circle key={r} cx={CX} cy={CY} r={r} fill="none" stroke="#BFD9FF" strokeOpacity=".35" strokeDasharray="2 5" />)}
-        <circle cx={CX} cy={CY} r="262" fill="none" stroke="#85C8FF" strokeOpacity=".5" strokeWidth="1.5" />
+        {[60, 120, 180, 240].map((r) => <circle key={r} cx={CX} cy={CY} r={r} fill="none" stroke={claro ? '#070F3F' : '#BFD9FF'} strokeOpacity={claro ? 0.25 : 0.35} strokeDasharray="2 5" />)}
+        <circle cx={CX} cy={CY} r="262" fill={claro ? 'rgba(255,255,255,.35)' : 'none'} stroke={claro ? '#F6B51E' : '#85C8FF'} strokeOpacity={claro ? 0.9 : 0.5} strokeWidth="1.5" />
         <circle cx={CX} cy={CY} r="5" fill="#FF6B5E" />
       </g>
     </svg>

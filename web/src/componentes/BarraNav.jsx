@@ -1,6 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-import { MarcaClara } from './Inicio.jsx'
+import { motion } from 'motion/react'
+import { MarcaCompa } from './goride/goride.tsx'
+import { buttonVariants } from '@/components/ui/button'
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from '@/components/ui/navigation-menu'
+import { MobileNav } from '@/components/ui/navbar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
 
 export const VISTAS = [
   { id: 'radar', nombre: 'Radar' },
@@ -28,143 +47,137 @@ export const VISTAS = [
   },
 ]
 
-const SALIDA = [0.23, 1, 0.32, 1]
+// Barra del intranet con los componentes de shadcn (NavigationMenu, MobileNav, DropdownMenu y Avatar),
+// vestida como la barra flotante de la portada. Cada enlace tiene su href real (#panel/<sección>),
+// así funcionan el clic con la rueda, el teclado y el botón atrás.
+const hrefDe = (id) => `#panel/${id}`
 
-function Desplegable({ abierto, items, onElegir, onCerrar, extra }) {
-  return (
-    <AnimatePresence>
-      {abierto && (
-        <motion.div
-          role="menu"
-          initial={{ opacity: 0, scale: 0.96, y: -4 }}
-          animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.16, ease: SALIDA } }}
-          exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1, ease: SALIDA } }}
-          style={{ transformOrigin: 'top left' }}
-          className={`absolute top-[calc(100%+14px)] left-0 z-50 w-80 rounded-xl bg-white p-2 text-tinta shadow-[0_24px_60px_rgba(7,15,63,.28)] ring-1 ring-black/5 ${extra ?? ''}`}
-          onKeyDown={(e) => e.key === 'Escape' && onCerrar()}
-        >
-          {items.map((it) => (
-            <button key={it.ancla ?? it.titulo} role="menuitem" onClick={() => onElegir(it)}
-              className="block w-full rounded-lg px-3.5 py-2.5 text-left hover:bg-marca-suave focus-visible:bg-marca-suave">
-              <span className="block text-[15px] font-bold">{it.titulo}</span>
-              {it.detalle && <span className="block text-[13px] text-niebla">{it.detalle}</span>}
-            </button>
-          ))}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  )
+const ENLACE =
+  'relative inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-transparent px-3 text-[15px] font-medium text-tinta/60 transition-colors hover:bg-tinta/5 hover:text-tinta focus:bg-tinta/5 focus:text-tinta data-[active]:text-tinta data-[state=open]:bg-tinta/5 data-[state=open]:text-tinta'
+
+function Punto() {
+  return <motion.span layoutId="punto-nav" aria-hidden="true" className="absolute top-1/2 left-0.5 size-1.5 -translate-y-1/2 rounded-full bg-acento" transition={{ type: 'spring', duration: 0.35, bounce: 0.15 }} />
 }
 
-export default function BarraNav({ vista, onVista, usuario, semana, gestionados, total, enLinea, origen, onCambiarDatos, onSalir }) {
-  const [menu, setMenu] = useState(null) // 'lizzo' | 'usuario' | 'movil'
-  const caja = useRef(null)
+export default function BarraNav({ vista, onVista, usuario, semana, gestionados, total, enLinea, origen, onCambiarDatos, onSalir, onPortada }) {
+  const iniciales = (usuario === 'invitado' ? 'IN' : usuario.slice(0, 2)).toUpperCase()
 
-  useEffect(() => {
-    if (!menu) return undefined
-    const fuera = (e) => { if (!caja.current?.contains(e.target)) setMenu(null) }
-    const tecla = (e) => { if (e.key === 'Escape') setMenu(null) }
-    document.addEventListener('pointerdown', fuera)
-    document.addEventListener('keydown', tecla)
-    return () => { document.removeEventListener('pointerdown', fuera); document.removeEventListener('keydown', tecla) }
-  }, [menu])
-
-  function ir(id, ancla) {
-    setMenu(null)
+  const alClic = (id, ancla) => (e) => {
+    // Con Ctrl/Cmd o la rueda se abre en otra pestaña, como cualquier enlace.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return
+    e.preventDefault()
     onVista(id, ancla)
   }
 
-  const iniciales = (usuario === 'invitado' ? 'IN' : usuario.slice(0, 2)).toUpperCase()
+  // El menú móvil agrupa las secciones y los atajos de Lizzo+ y Resultados.
+  const navMovil = [
+    { name: 'Secciones', items: VISTAS.map((v) => ({ label: v.nombre, href: hrefDe(v.id), vista: v.id, activo: vista === v.id })) },
+    ...VISTAS.filter((v) => v.menu).map((v) => ({
+      name: v.nombre,
+      items: v.menu.map((it) => ({ label: it.titulo, href: hrefDe(v.id), vista: v.id, ancla: it.ancla })),
+    })),
+  ]
 
   return (
-    <header ref={caja} className="barra-nav sticky top-0 z-40 text-white shadow-[0_1px_0_rgba(255,255,255,.06)]">
-      <div className="mx-auto flex h-[68px] max-w-7xl items-center gap-8 px-4 sm:px-6 lg:px-8">
-        <button onClick={() => ir('radar')} aria-label="Ir al radar"><MarcaClara /></button>
+    <header className="sticky top-3 z-40 px-3 text-tinta sm:px-4">
+      <div className="barra-nav mx-auto flex h-[62px] max-w-7xl items-center gap-4 rounded-2xl pr-2.5 pl-3 lg:pl-4">
+        <div className="flex flex-1 items-center justify-start gap-1 lg:flex-none">
+          <MobileNav nav={navMovil} onNavigate={(it) => onVista(it.vista, it.ancla)} />
+          <a
+            href="#inicio"
+            onClick={(e) => { e.preventDefault(); onPortada() }}
+            aria-label="Compa, ir a la portada"
+            className={cn(buttonVariants({ variant: 'ghost' }), 'h-10 gap-2.5 rounded-xl px-1.5 hover:bg-tinta/5')}
+          >
+            <MarcaCompa className="size-8" />
+            <span className="font-display text-[20px] font-bold text-tinta">Compa</span>
+          </a>
+        </div>
 
-        <nav className="hidden items-center gap-6 lg:flex" aria-label="Secciones">
-          {VISTAS.map((v) => (
-            <div key={v.id} className="relative">
-              <button
-                onClick={() => (v.menu ? setMenu((m) => (m === v.id ? null : v.id)) : ir(v.id))}
-                aria-expanded={v.menu ? menu === v.id : undefined}
-                aria-haspopup={v.menu ? 'menu' : undefined}
-                aria-current={vista === v.id ? 'page' : undefined}
-                className={`relative flex items-center gap-1.5 py-6 text-[15px] font-semibold transition-colors ${vista === v.id ? 'text-white' : 'text-white/65 hover:text-white'}`}
-              >
-                {v.nombre}
-                {v.menu && (
-                  <svg viewBox="0 0 24 24" className={`size-3.5 transition-transform duration-200 ${menu === v.id ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-                )}
-                {vista === v.id && <motion.span layoutId="raya-nav" className="absolute inset-x-0 bottom-0 h-[3px] rounded-t bg-[#85C8FF]" transition={{ type: 'spring', duration: 0.35, bounce: 0.15 }} />}
-              </button>
-              {v.menu && (
-                <Desplegable
-                  abierto={menu === v.id}
-                  items={[{ titulo: `Todo ${v.nombre}`, detalle: 'Ver la sección completa', ancla: null }, ...v.menu]}
-                  onElegir={(it) => ir(v.id, it.ancla)}
-                  onCerrar={() => setMenu(null)}
-                />
-              )}
-            </div>
-          ))}
-        </nav>
+        <NavigationMenu className="max-lg:hidden" aria-label="Secciones">
+          <NavigationMenuList className="space-x-0.5">
+            {VISTAS.map((v) => {
+              const activo = vista === v.id
+              if (!v.menu) {
+                return (
+                  <NavigationMenuItem key={v.id}>
+                    <NavigationMenuLink asChild active={activo}>
+                      <a href={hrefDe(v.id)} onClick={alClic(v.id)} aria-current={activo ? 'page' : undefined} className={ENLACE}>
+                        {activo && <Punto />}
+                        {v.nombre}
+                      </a>
+                    </NavigationMenuLink>
+                  </NavigationMenuItem>
+                )
+              }
+              return (
+                <NavigationMenuItem key={v.id}>
+                  <NavigationMenuTrigger data-active={activo ? '' : undefined} className={ENLACE}>
+                    {activo && <Punto />}
+                    {v.nombre}
+                  </NavigationMenuTrigger>
+                  <NavigationMenuContent>
+                    <ul className="grid w-[23rem] gap-0.5 p-2">
+                      {[{ ancla: null, titulo: `Todo ${v.nombre}`, detalle: 'Ver la sección completa' }, ...v.menu].map((it) => (
+                        <li key={it.ancla ?? 'todo'}>
+                          <NavigationMenuLink asChild>
+                            <a href={hrefDe(v.id)} onClick={alClic(v.id, it.ancla)} className="block rounded-lg px-3.5 py-2.5 transition-colors hover:bg-accent focus:bg-accent focus:outline-none">
+                              <span className="block text-[15px] font-semibold text-tinta">{it.titulo}</span>
+                              <span className="block text-[13px] text-niebla">{it.detalle}</span>
+                            </a>
+                          </NavigationMenuLink>
+                        </li>
+                      ))}
+                    </ul>
+                  </NavigationMenuContent>
+                </NavigationMenuItem>
+              )
+            })}
+          </NavigationMenuList>
+        </NavigationMenu>
 
-        <div className="ml-auto flex items-center gap-4">
-          <div className="hidden text-right text-xs text-white/70 xl:block" aria-label="Avance de la gestión">
-            <b className="text-sm text-white">{gestionados}</b> de {total} gestionados
-            <span className="mt-1 block h-1 w-32 overflow-hidden rounded-full bg-white/15">
-              <span className="barra block h-full w-full rounded-full bg-[#85C8FF]" style={{ transform: `scaleX(${total ? gestionados / total : 0})` }} />
+        <div className="flex flex-1 items-center justify-end gap-3">
+          <div className="hidden text-right text-xs text-niebla xl:block" aria-label="Avance de la gestión">
+            <b className="text-sm text-tinta">{gestionados}</b> de {total} gestionados
+            <span className="mt-1 block h-1 w-32 overflow-hidden rounded-full bg-tinta/10">
+              <span className="barra block h-full w-full rounded-full bg-acento" style={{ transform: `scaleX(${total ? gestionados / total : 0})` }} />
             </span>
           </div>
-          {semana ? <span className="hidden rounded-full border border-white/20 px-3 py-1.5 text-[13px] text-white/80 sm:inline">Semana {semana}</span> : null}
+          {semana ? <span className="hidden rounded-full border border-tinta/10 bg-white/60 px-3 py-1.5 text-[13px] text-tinta/75 sm:inline">Semana {semana}</span> : null}
 
-          <div className="relative">
-            <button onClick={() => setMenu((m) => (m === 'usuario' ? null : 'usuario'))} aria-expanded={menu === 'usuario'} aria-haspopup="menu" aria-label="Menú de usuario"
-              className="relative grid size-9 place-items-center rounded-full bg-[#85C8FF] text-sm font-extrabold text-tinta">
-              {iniciales}
-              <span className={`absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-[#0B1FA0] ${enLinea ? 'bg-[#3DDC97]' : 'bg-[#FFB547]'}`} title={enLinea ? 'API conectada' : 'Modo demostración'} />
-            </button>
-            <Desplegable
-              abierto={menu === 'usuario'}
-              extra="left-auto right-0 w-72"
-              items={[
-                { titulo: enLinea ? 'Datos conectados' : 'Modo demostración', detalle: enLinea ? origen : 'La API no está conectada' },
-                ...(enLinea ? [{ titulo: 'Cambiar datos', detalle: 'Subir otra salida del Bloque 1', accion: onCambiarDatos }] : []),
-                { titulo: 'Salir', detalle: 'Volver a la pantalla de inicio', accion: onSalir },
-              ]}
-              onElegir={(it) => { setMenu(null); it.accion?.() }}
-              onCerrar={() => setMenu(null)}
-            />
-          </div>
-
-          <button onClick={() => setMenu((m) => (m === 'movil' ? null : 'movil'))} aria-expanded={menu === 'movil'} aria-label="Abrir el menú" className="grid size-9 place-items-center rounded-lg ring-1 ring-white/20 lg:hidden">
-            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-              {menu === 'movil' ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-            </svg>
-          </button>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <button aria-label="Menú de usuario" className="relative rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                <Avatar className="size-9">
+                  <AvatarFallback className="bg-tinta text-sm font-bold text-white">{iniciales}</AvatarFallback>
+                </Avatar>
+                <span className={`absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-white ${enLinea ? 'bg-[#3DDC97]' : 'bg-[#FFB547]'}`} title={enLinea ? 'API conectada' : 'Modo demostración'} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={12} className="w-72 rounded-xl border-tinta/10 p-1.5 shadow-[0_24px_60px_rgba(7,15,63,.22)]">
+              <DropdownMenuLabel className="px-2.5 py-2 font-normal">
+                <span className="block text-[15px] font-semibold text-tinta">{enLinea ? 'Datos conectados' : 'Modo demostración'}</span>
+                <span className="block text-[13px] text-niebla">{enLinea ? origen : 'La API no está conectada'}</span>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator className="bg-tinta/10" />
+              {enLinea && (
+                <DropdownMenuItem onSelect={onCambiarDatos} className="block rounded-lg px-2.5 py-2">
+                  <span className="block text-[15px] font-semibold">Cambiar datos</span>
+                  <span className="block text-[13px] text-niebla">Subir otra salida del Bloque 1</span>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={onPortada} className="block rounded-lg px-2.5 py-2">
+                <span className="block text-[15px] font-semibold">Ir a la portada</span>
+                <span className="block text-[13px] text-niebla">La página principal de Compa</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={onSalir} className="block rounded-lg px-2.5 py-2">
+                <span className="block text-[15px] font-semibold">Salir</span>
+                <span className="block text-[13px] text-niebla">Cerrar sesión y volver a la portada</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
-
-      <AnimatePresence>
-        {menu === 'movil' && (
-          <motion.nav
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: SALIDA } }}
-            exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }}
-            className="border-t border-white/10 px-4 pb-4 lg:hidden"
-            aria-label="Secciones"
-          >
-            {VISTAS.map((v) => (
-              <div key={v.id}>
-                <button onClick={() => ir(v.id)} className={`block w-full py-3 text-left text-base font-semibold ${vista === v.id ? 'text-white' : 'text-white/70'}`}>{v.nombre}</button>
-                {v.menu?.map((it) => (
-                  <button key={it.ancla} onClick={() => ir(v.id, it.ancla)} className="block w-full py-2 pl-4 text-left text-sm text-white/60">{it.titulo}</button>
-                ))}
-              </div>
-            ))}
-          </motion.nav>
-        )}
-      </AnimatePresence>
     </header>
   )
 }

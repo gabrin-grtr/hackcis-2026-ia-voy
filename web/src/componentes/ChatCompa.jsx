@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { preguntarACompa } from '../api.js'
 import Mascota from './Mascota.jsx'
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 
 const SUGERENCIAS = ['¿A quién llamo primero hoy?', '¿Quiénes vencen mañana?', '¿Cómo evitamos que caigan en mora?', 'Resumen de la cartera', 'Simula cupo 25%']
 
@@ -108,9 +109,9 @@ export default function ChatCompa({ abierto, onCerrar, enLinea, modo, iaBloquead
               placeholder="Por ejemplo: ¿por qué está en alerta UNI0084?"
               className="min-w-0 flex-1 rounded-full bg-fondo px-4 py-2 text-sm placeholder:text-niebla outline-none ring-1 ring-linea focus:ring-taxi"
             />
-            <button type="submit" className="rounded boton-marca px-4 text-sm font-bold text-white disabled:opacity-50" disabled={pensando}>
+            <InteractiveHoverButton type="submit" disabled={pensando} className="w-28 px-4 py-2 text-sm font-bold">
               Enviar
-            </button>
+            </InteractiveHoverButton>
           </form>
         </motion.section>
       )}

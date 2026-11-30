@@ -23,14 +23,14 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acu
           <h2 id="titulo-cola" className="font-display text-2xl font-semibold">Cola del día</h2>
           <p className="text-sm text-niebla">Ordenada por prioridad de atención.</p>
         </div>
-        <div className="flex rounded-full bg-fondo p-1 ring-1 ring-linea" role="tablist" aria-label="Filtrar cola">
+        <div className="flex max-w-full overflow-x-auto rounded-full bg-fondo p-1 ring-1 ring-linea [scrollbar-width:none]" role="tablist" aria-label="Filtrar cola">
           {FILTROS.map((f) => (
             <button
               key={f}
               role="tab"
               aria-selected={filtro === f}
               onClick={() => onFiltro(f)}
-              className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
+              className={`min-h-10 shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors sm:min-h-0 ${
                 filtro === f ? 'bg-tinta text-white font-semibold' : 'text-niebla hover:text-tinta'
               }`}
             >
@@ -53,17 +53,17 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acu
                 onClick={() => onSeleccionar(clave)}
                 style={{ opacity: seguimiento[clave]?.estado === 'cerrado' ? 0.55 : 1 }}
                 aria-current={activa}
-                className={`group grid w-full grid-cols-[2.2rem_auto_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-left active:scale-[0.99] ${
+                className={`group grid w-full grid-cols-[1.1rem_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl px-2.5 py-2.5 sm:grid-cols-[2.2rem_auto_minmax(0,1fr)_auto] sm:gap-3 sm:px-3 text-left active:scale-[0.99] ${
                   activa ? 'bg-gris-claro ring-1 ring-[#C9D1DC]' : 'hover:bg-fondo'
                 }`}
               >
                 <span className="font-display text-sm text-niebla tabular-nums">{a.orden_atencion}</span>
                 <Placa codigo={a.codigo_unidad} />
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{a.gestion}</span>
-                  <span className="block truncate text-xs text-niebla">{a.motivo_principal}</span>
+                  <span className="block text-sm leading-snug font-semibold sm:truncate">{a.gestion}</span>
+                  <span className="hidden truncate text-xs text-niebla sm:block">{a.motivo_principal}</span>
                 </span>
-                <span className="flex items-center gap-3">
+                <span className="flex items-center gap-2 sm:gap-3">
                   {seguimiento[clave] && seguimiento[clave].estado !== 'pendiente' ? (
                     <EtiquetaEstado estado={seguimiento[clave].estado} />
                   ) : acuerdos[clave] ? (
@@ -71,7 +71,7 @@ export default function Cola({ alertas, seleccion, onSeleccionar, aprobados, acu
                   ) : aprobados[clave] ? (
                     <span className="text-xs font-semibold text-turquesa">Aprobado</span>
                   ) : null}
-                  <span className="w-20">
+                  <span className="w-12 sm:w-20">
                     <span className="block text-right font-display text-base font-semibold tabular-nums" style={{ color: COLOR_NIVEL[a.nivel_riesgo] }}>
                       {porcentaje(a.probabilidad_atraso)}
                     </span>

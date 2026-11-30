@@ -4,6 +4,7 @@ import Mascota from './Mascota.jsx'
 import MetasConductor from './MetasConductor.jsx'
 import { claveAlerta } from './comunes.jsx'
 import { COMODIN, LIZZO, abonadoSemana, estadoConductor, frasesDelDia, puntajeCompa, soles } from '../programa.js'
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 
 // Simulación de lo que recibe el conductor. Las propuestas quedan como solicitudes:
 // un asesor de Millennium las confirma antes de que cambien las condiciones del contrato.
@@ -443,9 +444,9 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
   return (
     <section aria-labelledby="titulo-celular" className="grid items-start gap-10 lg:grid-cols-[1fr_auto]">
       <div className="max-w-xl">
-        <h2 id="titulo-celular" className="font-display text-3xl font-semibold leading-tight sm:text-4xl">
+        <h1 id="titulo-celular" className="font-display text-3xl font-semibold leading-tight sm:text-4xl">
           Así le llega Compa al conductor
-        </h2>
+        </h1>
         <p className="mt-3 leading-relaxed text-niebla">
           Un audio corto firmado por su asesora y opciones con un solo toque. En "Mi vehículo" ve su nivel Lizzo+, qué cuota lo decide, cuánto del vehículo ya es suyo
           y su racha. En "Metas" arma un plan para lo que le importa, como salir de Infocorp o algo para sus hijos,
@@ -479,9 +480,9 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
           </p>
         </div>
         {(elegida || preguntando) && (
-          <button onClick={() => { setConversacion([]); setPreguntando(false); setHechas(0); onAcuerdo(clave, null) }} className="mt-4 text-sm text-niebla underline-offset-4 hover:text-tinta hover:underline">
+          <InteractiveHoverButton onClick={() => { setConversacion([]); setPreguntando(false); setHechas(0); onAcuerdo(clave, null) }} className="mt-4 w-auto px-6 py-2 text-sm">
             Reiniciar la conversación
-          </button>
+          </InteractiveHoverButton>
         )}
       </div>
 
@@ -558,17 +559,16 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
           {!elegida && !escribiendo && !preguntando && (
             <div className="max-h-52 space-y-1.5 overflow-y-auto border-t border-[#13233F]/10 bg-white/90 p-3">
               {opciones.map((o, i) => (
-                <motion.button
+                <motion.div
                   key={o.id}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: [0, 0.04, 0.07, 0.1, 0.12, 0.14, 0.16, 0.18][i] ?? 0.18, duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-                  whileTap={{ scale: 0.97 }}
-                  onClick={() => elegir(o)}
-                  className="w-full rounded-xl bg-[#13233F]/5 px-3 py-2.5 text-left text-sm font-semibold text-[#13233F] ring-1 ring-[#13233F]/10 transition-colors hover:bg-[#E8EDFB]"
                 >
-                  {o.texto}
-                </motion.button>
+                  <InteractiveHoverButton onClick={() => elegir(o)} className="w-full rounded-xl px-3 py-2.5 text-sm font-semibold">
+                    {o.texto}
+                  </InteractiveHoverButton>
+                </motion.div>
               ))}
             </div>
           )}
@@ -591,8 +591,8 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
                   </form>
                 </>
               ) : (
-                <button onClick={() => { setPreguntando(false); elegir(opciones.find((o) => o.id === 'persona')) }}
-                  className="w-full rounded-xl bg-[#0B1FA0] px-3 py-2.5 text-sm font-bold text-white">Hablar con Rosa</button>
+                <InteractiveHoverButton onClick={() => { setPreguntando(false); elegir(opciones.find((o) => o.id === 'persona')) }}
+                  className="w-full rounded-xl px-3 py-2.5 text-sm font-bold">Hablar con Rosa</InteractiveHoverButton>
               )}
             </div>
           )}

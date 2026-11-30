@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import Ciudad from './Ciudad.jsx'
 import Mascota from './Mascota.jsx'
+import { CiudadFondo, MarcaCompa } from './goride/goride.tsx'
+import { TEMA } from './goride/tema.js'
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 
 const SALIDA = [0.23, 1, 0.32, 1]
 
@@ -25,7 +28,7 @@ function nombreDesde(correo) {
 }
 
 // Pantalla de inicio de la demostración: no hay usuarios reales, cualquier correo entra.
-export default function Inicio({ onEntrar, resumen }) {
+export default function Inicio({ onEntrar, resumen, automatico = false }) {
   const [correo, setCorreo] = useState('ana@millennium.pe')
   const [clave, setClave] = useState('demo2026')
   const [fase, setFase] = useState('login')
@@ -38,13 +41,23 @@ export default function Inicio({ onEntrar, resumen }) {
     setTimeout(() => onEntrar(quien), reducido ? 250 : 2100)
   }
 
-  return (
-    <div className="fixed inset-0 z-[70] overflow-hidden bg-[#04081A] text-white">
-      <Ciudad fase={fase === 'radar' ? 'radar' : 'ciudad'} />
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(4,8,26,.96)_0%,rgba(4,8,26,.82)_32%,rgba(4,8,26,.15)_60%,rgba(4,8,26,0)_76%)]" />
+  // Desde "Ver la demo" de la portada se entra sin cuenta, directo a la transición del radar.
+  useEffect(() => {
+    if (automatico) entrar('invitado')
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-      <div className="absolute top-8 left-6 sm:top-12 sm:left-16 lg:left-24"><MarcaClara /></div>
-      <p className="absolute top-14 right-14 hidden text-xs text-white/45 lg:block">Ciudad y vehículos ilustrativos, sin ubicaciones reales</p>
+  return (
+    <div className="fixed inset-0 z-[70] overflow-hidden text-tinta">
+      {/* El mismo mapa de papel de la portada; encima, los vehículos que se juntan en el radar. */}
+      <CiudadFondo theme={TEMA} className="absolute" />
+      <Ciudad fase={fase === 'radar' ? 'radar' : 'ciudad'} claro />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(238,242,246,.97)_0%,rgba(238,242,246,.85)_32%,rgba(238,242,246,.2)_60%,rgba(238,242,246,0)_76%)]" />
+
+      <div className="absolute top-8 left-6 flex items-center gap-2.5 sm:top-12 sm:left-16 lg:left-24">
+        <MarcaCompa className="size-9" />
+        <span className="font-display text-[22px] font-bold">Compa</span>
+      </div>
+      <p className="absolute top-14 right-14 hidden text-xs text-tinta/50 lg:block">Ciudad y vehículos ilustrativos, sin ubicaciones reales</p>
 
       <AnimatePresence mode="wait">
         {fase === 'login' ? (
@@ -54,9 +67,12 @@ export default function Inicio({ onEntrar, resumen }) {
             className="absolute inset-0 flex flex-col gap-8 overflow-y-auto px-6 pt-28 pb-24 sm:px-16 lg:right-auto lg:left-24 lg:w-[34rem] lg:justify-between lg:px-0 lg:pb-10"
           >
             <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: SALIDA }}>
-              <p className="text-sm italic text-[#85C8FF]">Para Millennium, Lizzo y Lima Bikes</p>
-              <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.05] sm:text-[3.4rem]">Cobranza que llega antes del atraso.</h1>
-              <p className="mt-4 max-w-md text-[17px] leading-relaxed text-white/75">
+              <p className="inline-flex items-center gap-2 rounded-full border border-tinta/10 bg-white/80 py-1 pr-3 pl-1 text-sm">
+                <span className="flex items-center gap-1.5 rounded-full bg-tinta px-2 py-0.5 text-[11px] font-semibold text-white"><span className="size-1.5 rounded-full bg-acento" />Millennium</span>
+                Para Lizzo y Lima Bikes
+              </p>
+              <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[3.6rem]">Cobranza que llega <span className="resalte">antes del atraso.</span></h1>
+              <p className="mt-4 max-w-md text-[17px] leading-relaxed text-tinta/75">
                 Cada punto es un conductor de la flota. Compa detecta a quién ayudar esta semana y cómo, antes de que caiga en mora.
               </p>
             </motion.div>
@@ -66,19 +82,19 @@ export default function Inicio({ onEntrar, resumen }) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15, duration: 0.6, ease: SALIDA }}
               onSubmit={(e) => { e.preventDefault(); entrar(nombreDesde(correo)) }}
-              className="w-full max-w-[25rem] rounded-2xl bg-white p-7 text-tinta shadow-[0_30px_80px_rgba(0,0,0,.45)]"
+              className="w-full max-w-[25rem] rounded-3xl border border-tinta/5 bg-white p-7 text-tinta shadow-[0_30px_70px_-30px_rgba(7,15,63,.45)]"
             >
-              <p className="font-display text-2xl font-bold">Ingresa a Compa</p>
+              <p className="font-display text-2xl font-semibold">Ingresa a Compa</p>
               <label htmlFor="correo" className="mt-4 block text-[13px] text-niebla">Correo corporativo</label>
               <input id="correo" type="email" autoComplete="username" value={correo} onChange={(e) => setCorreo(e.target.value)}
                 className="mt-1.5 w-full rounded-lg border border-linea bg-fondo px-3.5 py-3 text-[15px] outline-none transition-shadow focus:ring-2 focus:ring-[#85C8FF]" />
               <label htmlFor="clave" className="mt-4 block text-[13px] text-niebla">Contraseña</label>
               <input id="clave" type="password" autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)}
                 className="mt-1.5 w-full rounded-lg border border-linea bg-fondo px-3.5 py-3 text-[15px] outline-none transition-shadow focus:ring-2 focus:ring-[#85C8FF]" />
-              <button type="submit" className="boton-marca mt-6 w-full rounded-md py-3.5 text-[15px] font-bold text-white">Ingresar</button>
-              <button type="button" onClick={() => entrar('invitado')} className="mt-3 w-full text-center text-[13.5px] font-semibold text-marca hover:underline">
+              <InteractiveHoverButton type="submit" className="mt-6 w-full py-3.5 text-[15px] font-bold">Ingresar</InteractiveHoverButton>
+              <InteractiveHoverButton type="button" onClick={() => entrar('invitado')} className="mt-3 w-full py-3 text-[14px] font-semibold">
                 Ver la demostración sin cuenta
-              </button>
+              </InteractiveHoverButton>
               <p className="mt-3 text-center text-[11px] text-niebla">Demostración del hackathon: cualquier correo entra.</p>
             </motion.form>
           </motion.div>
@@ -90,19 +106,19 @@ export default function Inicio({ onEntrar, resumen }) {
             className="absolute top-1/2 left-6 -translate-y-1/2 sm:left-16 lg:left-24"
             aria-live="polite"
           >
-            <p className="font-display text-4xl font-extrabold sm:text-5xl">{nombre === 'invitado' ? 'Hola.' : `Hola, ${nombre}.`}</p>
-            <p className="mt-3 text-lg text-white/75">Armando el radar de la semana{resumen?.semana ? ` ${resumen.semana}` : ''}…</p>
-            <div className="mt-6 h-1 w-72 overflow-hidden rounded-full bg-white/15">
-              <motion.div className="h-full origin-left rounded-full bg-gradient-to-r from-[#85C8FF] to-[#3DDC97]"
+            <p className="font-display text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">{nombre === 'invitado' ? 'Hola.' : `Hola, ${nombre}.`}</p>
+            <p className="mt-3 text-lg text-tinta/75">Armando el radar de la semana{resumen?.semana ? ` ${resumen.semana}` : ''}…</p>
+            <div className="mt-6 h-1 w-72 overflow-hidden rounded-full bg-tinta/10">
+              <motion.div className="h-full origin-left rounded-full bg-acento"
                 initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: reducido ? 0.2 : 1.8, ease: [0.77, 0, 0.175, 1] }} />
             </div>
-            {resumen?.alertas ? <p className="mt-3 text-sm text-white/50">{resumen.alertas} conductores en alerta esta semana</p> : null}
+            {resumen?.alertas ? <p className="mt-3 text-sm text-niebla">{resumen.alertas} conductores en alerta esta semana</p> : null}
           </motion.div>
         )}
       </AnimatePresence>
 
       <div className="absolute right-6 bottom-6 flex items-end gap-4 sm:right-14 sm:bottom-12">
-        <ul className="hidden gap-5 text-[13px] text-white/70 sm:flex">
+        <ul className="hidden gap-5 rounded-full border border-tinta/10 bg-white/80 px-4 py-2 text-[13px] text-tinta/75 backdrop-blur sm:flex">
           <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#FFB547]" />En ruta</li>
           <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#FF6B5E]" />En alerta</li>
           <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#3DDC97]" />Al día</li>

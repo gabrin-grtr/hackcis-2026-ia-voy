@@ -31,7 +31,7 @@ export default function Puntualidad({ alertas }) {
   return (
     <section aria-labelledby="titulo-puntualidad" className="space-y-8">
       <div className="max-w-3xl">
-        <h2 id="titulo-puntualidad" className="font-display text-3xl font-bold leading-tight">Lizzo+ con Compa</h2>
+        <h1 id="titulo-puntualidad" className="font-display text-4xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-5xl">Lizzo+ con Compa</h1>
         <p className="mt-2 text-niebla">
           Millennium ya premia la puntualidad con Lizzo+ (niveles Go, Top y Vip). Compa no inventa otro programa:
           hace que Lizzo+ evite atrasos en vez de solo premiarlos después.
@@ -75,7 +75,7 @@ export default function Puntualidad({ alertas }) {
 
       <div id="lizzo-calculadora" className="grid scroll-mt-24 gap-6 rounded-2xl bg-white p-6 lg:grid-cols-[1fr_1.15fr] lg:p-8">
         <div>
-          <h3 className="font-display text-2xl font-bold">¿Le conviene a Millennium?</h3>
+          <h2 className="font-display text-2xl font-bold">¿Le conviene a Millennium?</h2>
           <p className="mt-1 text-sm text-niebla">
             Los datos del reto no traen precio, tasa ni plazo. Ajusta estos supuestos con las cifras reales.
           </p>

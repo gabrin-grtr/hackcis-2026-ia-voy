@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react'
 import { TRAMOS_PUNTAJE, soles } from '../programa.js'
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 
 // Metas personales del conductor. Son privadas: no se envían al panel del analista.
 // El ahorro queda bloqueado en una cuenta del conductor en una entidad aliada y se libera al
@@ -52,8 +53,8 @@ function NuevaMeta({ onCrear, onCancelar, plantilla }) {
         </p>
       )}
       <div className="flex gap-2">
-        <button type="submit" className="flex-1 rounded-lg bg-[#0B1FA0] py-2 text-[13px] font-bold text-white">Armar mi plan</button>
-        <button type="button" onClick={onCancelar} className="rounded-lg px-3 py-2 text-[13px] font-semibold text-[#5B6B82]">Cancelar</button>
+        <InteractiveHoverButton type="submit" className="w-auto flex-1 rounded-lg py-2 text-[13px] font-bold">Armar mi plan</InteractiveHoverButton>
+        <InteractiveHoverButton type="button" onClick={onCancelar} className="w-28 rounded-lg py-2 text-[13px] font-semibold">Cancelar</InteractiveHoverButton>
       </div>
     </motion.form>
   )
@@ -125,10 +126,10 @@ function PlanMeta({ meta, onAhorrar, onRitmo, onQuitar }) {
           )}
           <p className="mt-2 text-[11px] text-[#5B6B82]">Queda bloqueado hasta cumplir la meta; ahí se libera a tu cuenta.</p>
           <div className="relative mt-3">
-            <button onClick={() => { onAhorrar(ritmo.diario); setSumado({ id: Date.now(), monto: ritmo.diario }) }}
-              className="w-full rounded-lg bg-[#E7EEFF] py-2 text-[13px] font-bold text-[#0B1FA0] hover:bg-[#D6E2FF]">
+            <InteractiveHoverButton onClick={() => { onAhorrar(ritmo.diario); setSumado({ id: Date.now(), monto: ritmo.diario }) }}
+              className="w-full rounded-lg py-2 text-[13px] font-bold">
               Hoy aparté {soles(ritmo.diario)}
-            </button>
+            </InteractiveHoverButton>
             <AnimatePresence>
               {sumado && (
                 <motion.span key={sumado.id} aria-live="polite"

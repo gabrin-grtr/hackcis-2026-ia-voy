@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'motion/react'
 import { csvDesdeRegistros, obtenerEntregable } from '../api.js'
 import { AL_DIA, ALCANCE, CAMBIO_ZONA, COMPARACIONES, DESCARTADAS, IMPACTO, POR_GESTION, ZONAS } from '../hallazgos.js'
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 
 // Paleta validada (scripts/validate_palette.js, modo claro): riesgo y referencia.
 const RIESGO = '#D9480F'
@@ -77,10 +78,9 @@ function Entregable() {
             {datos.columnas_csv.map((c) => <code key={c} className="rounded bg-fondo px-2 py-0.5 text-[13px] text-tinta">{c}</code>)}
           </p>
         </div>
-        <button onClick={descargar} className="boton-marca inline-flex items-center gap-2 rounded px-5 py-3 text-sm font-bold text-white">
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
+        <InteractiveHoverButton onClick={descargar} className="w-auto px-7 py-3 text-sm font-bold">
           Descargar CSV del entregable
-        </button>
+        </InteractiveHoverButton>
       </div>
 
       <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -155,7 +155,7 @@ function Entregable() {
         <div className="mt-3 flex items-center justify-between text-sm text-niebla">
           <span>Mostrando {Math.min(visibles, filtrados.length)} de {filtrados.length}</span>
           {visibles < filtrados.length && (
-            <button onClick={() => setVisibles((v) => v + 50)} className="rounded px-4 py-2 font-bold text-tinta ring-1 ring-tinta hover:bg-fondo">Mostrar 50 más</button>
+            <InteractiveHoverButton onClick={() => setVisibles((v) => v + 50)} className="w-auto px-6 py-2 text-sm font-bold">Mostrar 50 más</InteractiveHoverButton>
           )}
         </div>
       </div>
@@ -242,7 +242,7 @@ export default function Resultados() {
         </div>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="rounded-xl bg-white p-5">
           <h2 className="font-display text-xl font-bold">Atraso real según la gestión que recomendó Compa</h2>
           <p className="text-xs text-niebla">Semanas 42 y 43: la llamada humana se concentra donde el riesgo es real.</p>

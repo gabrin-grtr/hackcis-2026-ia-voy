@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 
 export const ESTADOS_CASO = {
   pendiente: { nombre: 'Pendiente', color: 'var(--color-niebla)' },
@@ -58,18 +59,9 @@ export default function ControlSeguimiento({ caso, onCambiar }) {
       />
       <div className="mt-3 flex flex-wrap gap-2">
         {ACCIONES[estado].map(([destino, texto]) => (
-          <motion.button
-            key={destino}
-            whileTap={{ scale: 0.97 }}
-            onClick={() => cambiar(destino)}
-            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${
-              destino === 'cerrado' || destino === 'contactado' || destino === 'acuerdo'
-                ? 'boton-marca text-white'
-                : 'ring-1 ring-[#C9D1DC] hover:bg-fondo'
-            }`}
-          >
+          <InteractiveHoverButton key={destino} onClick={() => cambiar(destino)} className="w-auto px-5 py-1.5 text-sm font-semibold">
             {texto}
-          </motion.button>
+          </InteractiveHoverButton>
         ))}
       </div>
       <AnimatePresence initial={false}>
