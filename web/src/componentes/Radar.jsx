@@ -77,8 +77,8 @@ export default function Radar({ alertas, seleccion, seguimiento = {}, onSeleccio
   const etiqueta = (clave, posicion) => (
     <div className={`absolute ${posicion} max-w-[8.5rem] leading-tight sm:max-w-[11rem]`}>
       <span className="block font-display text-3xl font-semibold text-white">{conteo[clave]}</span>
-      <span className="block text-sm font-semibold text-white">{CUADRANTES[clave].titulo}</span>
-      <span className="block text-xs text-white/60">{CUADRANTES[clave].detalle}</span>
+      <span className="block text-xs font-semibold text-white sm:text-sm">{CUADRANTES[clave].titulo}</span>
+      <span className="hidden text-xs text-white/60 sm:block">{CUADRANTES[clave].detalle}</span>
     </div>
   )
 
@@ -91,7 +91,7 @@ export default function Radar({ alertas, seleccion, seguimiento = {}, onSeleccio
       {etiqueta('leve', 'bottom-0 left-0')}
       {etiqueta('prioriza', 'bottom-0 right-0 text-right')}
 
-      <svg viewBox="0 0 400 400" className="absolute inset-[9%] h-[82%] w-[82%] overflow-visible" role="group"
+      <svg viewBox="0 0 400 400" className="absolute inset-[15%] h-[70%] w-[70%] overflow-visible sm:inset-[9%] sm:h-[82%] sm:w-[82%]" role="group"
         aria-label="Radar de riesgo: mientras más cerca del centro, mayor probabilidad de atraso">
         <defs>
           <radialGradient id="disco" cx="50%" cy="50%" r="50%">

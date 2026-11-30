@@ -85,7 +85,7 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
         </InteractiveHoverButton>
 
         <div className="mt-5 flex items-center gap-3 rounded-lg bg-fondo p-3 ring-1 ring-linea">
-          <Mascota estado={aprobado ? 'feliz' : estadoPorCuadrante(cuadranteDe(alerta))} tamano={52} className="shrink-0" />
+          <Mascota estado={aprobado ? 'emocionado' : estadoPorCuadrante(cuadranteDe(alerta))} tamano={52} />
           <p className="text-sm leading-snug">{aprobado ? '¡Listo! El mensaje quedó aprobado. Pasemos al siguiente.' : CONSEJO[cuadranteDe(alerta)]}</p>
         </div>
 

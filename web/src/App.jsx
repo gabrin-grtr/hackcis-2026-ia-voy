@@ -48,6 +48,7 @@ export default function App() {
   const [aprobados, setAprobados] = useState({})
   const [filtro, setFiltro] = useState('Todos')
   const [chatAbierto, setChatAbierto] = useState(false)
+  const [encimaCompa, setEncimaCompa] = useState(false)
   const [usuario, setUsuario] = useState(leerSesion)
   const [ancla, setAncla] = useState(() => window.location.hash)
 
@@ -279,9 +280,10 @@ export default function App() {
                 transition={{ delay: 0.35, duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
                 className="mt-8 flex items-end gap-3"
               >
-                <Mascota estado="tranquilo" tamano={72} className="hidden shrink-0 sm:block" />
+                <Mascota estado="idea" tamano={72} className="hidden sm:block" />
                 <div className="max-w-md rounded-xl bg-fondo px-4 py-3 sm:mb-3 sm:rounded-bl-sm">
                   <p className="text-sm leading-relaxed">
+                    <Mascota estado="idea" tamano={40} className="float-left mr-3 mb-1 sm:hidden" />
                     Hola, soy Compa. Te sugiero empezar por <b>{primero.codigo_unidad}</b>: {primero.motivo_principal.charAt(0).toLowerCase() + primero.motivo_principal.slice(1)}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -361,7 +363,7 @@ export default function App() {
         {vista === 'prevencion' && (
           <>
         <section className="banda flex flex-col gap-6 rounded-3xl px-6 py-9 text-white sm:flex-row sm:items-center sm:px-12">
-          <span className="grid size-24 shrink-0 place-items-center rounded-full bg-white/10"><Mascota estado="feliz" tamano={76} /></span>
+          <span className="grid size-24 shrink-0 place-items-center rounded-full bg-white/10"><Mascota estado="confiado" tamano={80} /></span>
           <div>
             <h1 className="font-display text-3xl font-semibold leading-tight sm:text-4xl">Prevenir sale más barato que cobrar</h1>
             <p className="mt-2 max-w-2xl text-white/85">
@@ -403,11 +405,13 @@ export default function App() {
 
       <motion.button
         onClick={() => setChatAbierto((v) => !v)}
+        onMouseEnter={() => setEncimaCompa(true)}
+        onMouseLeave={() => setEncimaCompa(false)}
         className="fixed right-4 bottom-4 z-50 flex size-16 flex-col items-center justify-center gap-1 rounded-full border border-tinta/5 bg-white text-xs font-semibold text-tinta shadow-[0_12px_30px_-10px_rgba(7,15,63,.35)] sm:right-6 sm:bottom-6 sm:size-auto sm:w-24 sm:rounded-2xl sm:py-3"
         aria-expanded={chatAbierto}
         aria-label={chatAbierto ? 'Cerrar el chat con Compa' : 'Pregúntale a Compa'}
       >
-        <Mascota estado={chatAbierto ? 'feliz' : 'tranquilo'} tamano={38} />
+        <Mascota estado={chatAbierto ? 'feliz' : encimaCompa ? 'emocionado' : 'tranquilo'} tamano={40} vivo={!chatAbierto} />
         <span className="hidden sm:block">{chatAbierto ? 'Cerrar' : 'Pregúntale'}</span>
       </motion.button>
       <AnimatePresence>

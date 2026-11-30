@@ -123,7 +123,7 @@ export default function Inicio({ onEntrar, resumen, automatico = false }) {
           <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#FF6B5E]" />En alerta</li>
           <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#3DDC97]" />Al día</li>
         </ul>
-        <Mascota estado={fase === 'radar' ? 'feliz' : 'tranquilo'} tamano={46} />
+        <Mascota estado={fase === 'radar' ? 'presentando' : 'tranquilo'} tamano={56} vivo={fase !== 'radar'} />
       </div>
     </div>
   )

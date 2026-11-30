@@ -12,7 +12,7 @@ function Burbuja({ rol, texto }) {
   const partes = texto.split('**')
   return (
     <div className={`flex items-end gap-2 ${esCompa ? 'justify-start' : 'justify-end'}`}>
-      {esCompa && <Mascota estado="tranquilo" tamano={28} className="shrink-0" />}
+      {esCompa && <Mascota estado="tranquilo" tamano={28} />}
       <div
         className={`max-w-[88%] whitespace-pre-wrap rounded-lg px-4 py-2.5 text-sm leading-relaxed ${
           esCompa ? 'rounded-bl-sm bg-fondo ring-1 ring-linea' : 'rounded-br-sm bg-azul text-white'
@@ -30,6 +30,17 @@ export default function ChatCompa({ abierto, onCerrar, enLinea, modo, iaBloquead
   ])
   const [texto, setTexto] = useState('')
   const [pensando, setPensando] = useState(false)
+  // Al llegar la respuesta, Compa pone cara de idea un momento y vuelve a sonreír.
+  const [respondio, setRespondio] = useState(false)
+  const pensabaAntes = useRef(false)
+  useEffect(() => {
+    const acabaDeResponder = pensabaAntes.current && !pensando
+    pensabaAntes.current = pensando
+    if (!acabaDeResponder) return undefined
+    setRespondio(true)
+    const t = setTimeout(() => setRespondio(false), 1600)
+    return () => clearTimeout(t)
+  }, [pensando])
   const [modoActual, setModoActual] = useState(modo)
 
   useEffect(() => {
@@ -77,7 +88,7 @@ export default function ChatCompa({ abierto, onCerrar, enLinea, modo, iaBloquead
         >
           <header className="flex items-center justify-between border-b border-linea px-5 py-4">
             <div className="flex items-center gap-3">
-              <Mascota estado={pensando ? 'pensando' : 'feliz'} tamano={44} />
+              <Mascota estado={pensando ? 'pensando' : respondio ? 'idea' : 'tranquilo'} tamano={44} />
               <div>
               <p className="font-display text-lg font-semibold">Compa</p>
               <p className="text-xs text-niebla">{!enLinea ? 'Sin conexión a la API' : (modoActual ?? modo) === 'IA' ? 'IA conectada a la cartera' : iaBloqueada ? 'Modo local: datos reales protegidos' : 'Modo local (sin clave de IA)'}</p>

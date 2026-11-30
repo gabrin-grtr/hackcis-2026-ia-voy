@@ -94,7 +94,7 @@ export default function BarraNav({ vista, onVista, usuario, semana, gestionados,
           </a>
         </div>
 
-        <NavigationMenu className="max-lg:hidden" aria-label="Secciones">
+        <NavigationMenu viewport={false} className="max-lg:hidden" aria-label="Secciones">
           <NavigationMenuList className="space-x-0.5">
             {VISTAS.map((v) => {
               const activo = vista === v.id
@@ -111,7 +111,7 @@ export default function BarraNav({ vista, onVista, usuario, semana, gestionados,
                 )
               }
               return (
-                <NavigationMenuItem key={v.id}>
+                <NavigationMenuItem key={v.id} className="relative">
                   <NavigationMenuTrigger data-active={activo ? '' : undefined} className={ENLACE}>
                     {activo && <Punto />}
                     {v.nombre}

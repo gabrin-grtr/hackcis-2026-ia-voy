@@ -5,16 +5,21 @@ import { cva } from 'class-variance-authority'
 
 import { cn } from '@/lib/utils'
 
+// viewport={false}: cada desplegable se abre bajo su propio botón (en vez de un visor compartido a la izquierda).
+const SinVisor = React.createContext(false)
+
 // Ícono de lucide en lugar de @radix-ui/react-icons, que el proyecto ya usa en todas partes.
 
 const NavigationMenu = React.forwardRef<
   React.ElementRef< typeof NavigationMenuPrimitive.Root >,
-  React.ComponentPropsWithoutRef< typeof NavigationMenuPrimitive.Root >
->(({ className, children, ...props }, ref) => (
-  <NavigationMenuPrimitive.Root ref={ref} className={cn('relative z-10 flex max-w-max flex-1 items-center justify-center', className)} {...props}>
-    {children}
-    <NavigationMenuViewport />
-  </NavigationMenuPrimitive.Root>
+  React.ComponentPropsWithoutRef< typeof NavigationMenuPrimitive.Root > & { viewport?: boolean }
+>(({ className, children, viewport = true, ...props }, ref) => (
+  <SinVisor.Provider value={!viewport}>
+    <NavigationMenuPrimitive.Root ref={ref} className={cn('relative z-10 flex max-w-max flex-1 items-center justify-center', className)} {...props}>
+      {children}
+      {viewport && <NavigationMenuViewport />}
+    </NavigationMenuPrimitive.Root>
+  </SinVisor.Provider>
 ))
 NavigationMenu.displayName = NavigationMenuPrimitive.Root.displayName
 
@@ -46,16 +51,22 @@ NavigationMenuTrigger.displayName = NavigationMenuPrimitive.Trigger.displayName
 const NavigationMenuContent = React.forwardRef<
   React.ElementRef< typeof NavigationMenuPrimitive.Content >,
   React.ComponentPropsWithoutRef< typeof NavigationMenuPrimitive.Content >
->(({ className, ...props }, ref) => (
+>(({ className, ...props }, ref) => {
+  const sinVisor = React.useContext(SinVisor)
+  return (
   <NavigationMenuPrimitive.Content
     ref={ref}
-    className={cn(
+    className={sinVisor ? cn(
+      'absolute top-full left-0 z-50 mt-3 origin-top-left overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-[0_24px_60px_rgba(7,15,63,.22)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 duration-150',
+      className,
+    ) : cn(
       'left-0 top-0 w-full data-[motion^=from-]:animate-in data-[motion^=to-]:animate-out data-[motion^=from-]:fade-in data-[motion^=to-]:fade-out data-[motion=from-end]:slide-in-from-right-52 data-[motion=from-start]:slide-in-from-left-52 data-[motion=to-end]:slide-out-to-right-52 data-[motion=to-start]:slide-out-to-left-52 md:absolute md:w-auto',
       className,
     )}
     {...props}
   />
-))
+  )
+})
 NavigationMenuContent.displayName = NavigationMenuPrimitive.Content.displayName
 
 const NavigationMenuLink = NavigationMenuPrimitive.Link

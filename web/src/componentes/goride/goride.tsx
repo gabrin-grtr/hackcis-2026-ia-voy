@@ -5,6 +5,7 @@ import type React from 'react'
 import { createContext, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type RefObject, type SVGProps, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { AnimatePresence, LazyMotion, MotionConfig, animate, domMax, m, type MotionValue, useMotionValue, useMotionValueEvent, useTransform } from 'motion/react'
 import { cn } from '../../lib/cn.js'
+import caraCompa from '../../assets/compa/principal.webp'
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 import { ArrowUpRight, BatteryFull, Bike, Car, CarFront, Check, ChevronRight, Flag, LoaderCircle, MapPin, Menu, MessageCircle, Navigation, Phone, Share2, ShieldCheck, Signal, Star, Wifi, X } from 'lucide-react'
 
@@ -621,16 +622,16 @@ const GorideCityPlan = ({
 
 // ---------- goride-logo-mark.tsx ----------
 // The app's mark: a pickup pin on a yellow tile, drawn so it stays crisp at nav size
-const GorideLogoMark = (props: SVGProps< SVGSVGElement >) => {
-  // Marca de Compa: el radar sobre un cuadro azul noche
+const GorideLogoMark = ({ className }: { className?: string }) => {
+  // Marca de Compa: la cara del asesor, la misma que acompaña al analista en el panel
   return (
-    <svg viewBox='0 0 24 24' fill='none' aria-hidden {...props}>
-      <rect width='24' height='24' rx='7' fill='#0B1FA0' />
-      <circle cx='12' cy='12' r='7.5' stroke='#85C8FF' strokeWidth='1.6' opacity='0.5' />
-      <circle cx='12' cy='12' r='4' stroke='#85C8FF' strokeWidth='1.6' opacity='0.85' />
-      <path d='M12 12 L18 8' stroke='#FFFFFF' strokeWidth='1.9' strokeLinecap='round' />
-      <circle cx='12' cy='12' r='1.7' fill='#FF6B5E' />
-    </svg>
+    <img
+      src={caraCompa}
+      alt=''
+      aria-hidden
+      draggable={false}
+      className={cn('shrink-0 rounded-full bg-[#DCE9FB] object-cover ring-1 ring-[#070F3F]/10 select-none', className)}
+    />
   )
 }
 
@@ -3040,6 +3041,25 @@ const BLOCK_CSS = `@layer theme, base, components, utilities;
 
 .gr-title-line .gr-phrase {
   flex-wrap: nowrap;
+}
+
+/* Compa: en celular las frases en español son más largas que el ancho, así que el titular se ajusta
+   al primer renglón y la frase que cambia puede ocupar dos líneas, con su alto reservado para que
+   nada salte al rotar */
+@media (max-width: 767px) {
+  .gr-title {
+    font-size: min(3.2rem, calc(100cqi / 9.4));
+    line-height: 0.98;
+  }
+
+  .gr-title-line {
+    white-space: normal;
+    min-height: 2.02em;
+  }
+
+  .gr-title-line .gr-phrase {
+    flex-wrap: wrap;
+  }
 }
 
 @media (min-width: 768px) {
