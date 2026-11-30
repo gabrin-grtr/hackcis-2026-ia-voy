@@ -24,6 +24,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from src.agente_compa.agente import AgenteCompa
+from src.api.entregable import cargar_tabla_entregable, csv_entregable, resumen_entregable
 from src.api.perfil import FuenteGps, FuenteGpsDemo, construir_perfil
 from src.api.seguimiento import ESTADOS, Seguimiento
 from src.api.voz import sintetizar_voz
@@ -194,3 +195,20 @@ async def generar_voz(solicitud: SolicitudVoz) -> Response:
     if audio is None:
         raise HTTPException(status_code=503, detail="Síntesis neural no disponible sin conexión.")
     return Response(content=audio, media_type="audio/mpeg")
+
+
+@app.get("/api/entregable")
+def obtener_entregable() -> dict[str, Any]:
+    df, origen = cargar_tabla_entregable(estado.entrada)
+    return resumen_entregable(df, origen)
+
+
+@app.get("/api/entregable/csv")
+def descargar_entregable_csv() -> Response:
+    df, _ = cargar_tabla_entregable(estado.entrada)
+    fecha = str(df["fecha_corte"].iloc[0]) if not df.empty else "2026-11-01"
+    return Response(
+        content=csv_entregable(df),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="entregable_millennium_{fecha}.csv"'},
+    )

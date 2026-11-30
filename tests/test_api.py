@@ -62,3 +62,27 @@ def test_voz_devuelve_mp3_neural(monkeypatch):
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("audio/mpeg")
     assert r.content == b"ID3-FAKE-MP3"
+
+
+
+def test_entregable_json_y_csv(tmp_path, monkeypatch):
+    csv_demo = tmp_path / "entregable.csv"
+    csv_demo.write_text(
+        "codigo_cliente,fecha_corte,probabilidad\nCLI001,2026-11-01,0.82\nCLI002,2026-11-01,0.15\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("ENTREGABLE_RUTA", str(csv_demo))
+
+    datos = cliente.get("/api/entregable").json()
+    assert datos["fecha_corte"] == "2026-11-01"
+    assert datos["estadisticas"]["total_clientes"] == 2
+    assert len(datos["registros"]) == 2
+    assert datos["registros"][0]["codigo_cliente"] == "CLI001"
+    assert datos["registros"][0]["nivel_riesgo"] == "Crítico"
+
+    descarga = cliente.get("/api/entregable/csv")
+    assert descarga.status_code == 200
+    assert "attachment;" in descarga.headers["content-disposition"]
+    lineas = descarga.text.strip().splitlines()
+    assert lineas[0] == "codigo_cliente,fecha_corte,probabilidad"
+    assert len(lineas) == 3
