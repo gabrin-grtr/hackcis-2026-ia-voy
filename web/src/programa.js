@@ -189,3 +189,36 @@ export const EVIDENCIA = [
     url: 'https://the-star.co.ke/business/2026-05-28-asset-linked-loans-gain-ground-as-kenyans-escape-consumption-borrowing',
   },
 ]
+
+// Puntaje Compa: historial de responsabilidad con Millennium (0 a 1000). No es una central de
+// riesgo ni usa GPS: solo pagos, ahorro y metas cumplidas. Cada parte se explica al conductor.
+export const TRAMOS_PUNTAJE = [
+  { desde: 0, nombre: 'Construyendo', puntos: 0 },
+  { desde: 400, nombre: 'Bueno', puntos: 1 },
+  { desde: 700, nombre: 'Muy bueno', puntos: 2 },
+  { desde: 850, nombre: 'Excelente', puntos: 3 },
+]
+
+export function puntajeCompa(alerta, metas = []) {
+  const e = estadoConductor(alerta)
+  const conocidas = e.ultimas.filter((x) => x !== null)
+  const aTiempo = conocidas.length ? conocidas.filter(Boolean).length / conocidas.length : 0
+  const puntualidad = Math.round(aTiempo * 450 + Math.min(150, e.racha * 5))
+  const dias = metas.reduce((t, m) => t + (m.dias || 0), 0)
+  const ahorro = Math.min(250, dias * 5)
+  const cumplidas = metas.filter((m) => m.ahorrado >= m.monto).length
+  const logros = Math.min(150, cumplidas * 75)
+  const total = puntualidad + ahorro + logros
+  const tramo = [...TRAMOS_PUNTAJE].reverse().find((t) => total >= t.desde)
+  const siguiente = TRAMOS_PUNTAJE.find((t) => t.desde > total) ?? null
+  return {
+    total,
+    tramo,
+    siguiente,
+    partes: [
+      { nombre: 'Pagar a tiempo', valor: puntualidad, maximo: 600 },
+      { nombre: 'Ahorrar seguido', valor: ahorro, maximo: 250 },
+      { nombre: 'Metas cumplidas', valor: logros, maximo: 150 },
+    ],
+  }
+}

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import Mascota from './Mascota.jsx'
+import MetasConductor from './MetasConductor.jsx'
 import { claveAlerta } from './comunes.jsx'
-import { COMODIN, abonadoSemana, estadoConductor, frasesDelDia, soles } from '../programa.js'
+import { COMODIN, abonadoSemana, estadoConductor, frasesDelDia, puntajeCompa, soles } from '../programa.js'
 
 // Simulación de lo que recibe el conductor. Las propuestas quedan como solicitudes:
 // un asesor de Millennium las confirma antes de que cambien las condiciones del contrato.
@@ -237,8 +238,6 @@ function NotaDeVoz({ texto }) {
   )
 }
 
-const FRECUENCIAS = [['diario', 'Diario'], ['semanal', 'Semanal'], ['apagado', 'Apagado']]
-
 function MiMoto({ alerta, frecuencia, onFrecuencia }) {
   const e = estadoConductor(alerta)
   const abonado = abonadoSemana(alerta, e)
@@ -295,18 +294,10 @@ function MiMoto({ alerta, frecuencia, onFrecuencia }) {
         </div>
       </div>
 
-      <div className="rounded-2xl bg-white p-3 shadow-sm">
-        <p className="text-[12px] font-semibold text-[#13233F]">Mensajes de ánimo</p>
-        <div className="mt-2 flex rounded-lg bg-[#EEF2F7] p-0.5" role="radiogroup" aria-label="Frecuencia de mensajes de ánimo">
-          {FRECUENCIAS.map(([id, nombre]) => (
-            <button key={id} role="radio" aria-checked={frecuencia === id} onClick={() => onFrecuencia(id)}
-              className={`flex-1 rounded-md py-1.5 text-[12px] font-semibold ${frecuencia === id ? 'bg-white text-[#0B1FA0] shadow-sm' : 'text-[#5B6B82]'}`}>
-              {nombre}
-            </button>
-          ))}
-        </div>
-        <p className="mt-1.5 text-[11px] text-[#5B6B82]">Un mensaje corto con tu avance. Lo cambias cuando quieras.</p>
-      </div>
+      <button onClick={() => onFrecuencia(frecuencia === 'apagado' ? 'auto' : 'apagado')}
+        className="mx-auto block pt-1 text-[11px] text-[#5B6B82] underline-offset-2 hover:underline">
+        {frecuencia === 'apagado' ? 'Volver a recibir mensajes de avance' : 'Silenciar mensajes de avance'}
+      </button>
     </div>
   )
 }
@@ -341,6 +332,7 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
   const [pestana, setPestana] = useState('chat')
   const [preguntando, setPreguntando] = useState(false)
   const [frecuencias, setFrecuencias] = useState({})
+  const [metas, setMetas] = useState({})
   const [hechas, setHechas] = useState(0)
   const [borrador, setBorrador] = useState('')
   const pantalla = useRef(null)
@@ -366,7 +358,8 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
 
   // Diario solo para quien tiene alcancía activa o está a punto de un premio; el resto, semanal.
   const sugerida = String(acuerdos[clave] || '').includes('alcancía') || estadoConductor(alerta).faltan <= 2 ? 'diario' : 'semanal'
-  const frecuencia = frecuencias[clave] ?? sugerida
+  const elegidaFrecuencia = frecuencias[clave]
+  const frecuencia = elegidaFrecuencia === 'apagado' ? 'apagado' : sugerida
   const frases = frasesDelDia(alerta)
   const frase = frases[new Date().getDate() % frases.length]
   const opciones = [...opcionesPara(alerta)]
@@ -413,7 +406,8 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
         </h2>
         <p className="mt-3 leading-relaxed text-niebla">
           Un audio corto firmado por su asesora y opciones con un solo toque. En "Mi moto" ve cuánto de la moto ya es suyo,
-          su racha de pagos puntuales y el próximo premio. Si algo le está costando, tiene una salida antes de atrasarse.
+          su racha y el próximo premio. En "Metas" arma un plan para lo que le importa, como salir de Infocorp o algo para sus hijos,
+          siempre después de cubrir su cuota. Si algo le está costando, tiene una salida antes de atrasarse.
         </p>
 
         <label htmlFor="conductor" className="mt-8 block text-sm text-niebla">Ver el caso de</label>
@@ -463,16 +457,25 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
             </div>
           </header>
           <nav className="flex bg-[#13233F] px-3 text-[13px] font-semibold text-white/60">
-            {[['chat', 'Mensajes'], ['moto', 'Mi moto']].map(([id, nombre]) => (
+            {[['chat', 'Mensajes'], ['moto', 'Mi moto'], ['metas', 'Metas']].map(([id, nombre]) => (
               <button key={id} onClick={() => setPestana(id)} aria-pressed={pestana === id}
                 className={`relative flex-1 py-2 ${pestana === id ? 'text-white' : 'hover:text-white/80'}`}>
                 {nombre}
-                {pestana === id && <span className="absolute inset-x-6 bottom-0 h-[3px] rounded-t bg-[#85C8FF]" />}
+                {pestana === id && <span className="absolute inset-x-3 bottom-0 h-[3px] rounded-t bg-[#85C8FF]" />}
               </button>
             ))}
           </nav>
 
-          {pestana === 'moto' ? (
+          {pestana === 'metas' ? (
+            <div className="flex-1 overflow-y-auto">
+              <MetasConductor
+                metas={metas[clave] ?? []}
+                onCambiar={(lista) => setMetas((x) => ({ ...x, [clave]: lista }))}
+                cuotaCubierta={abonadoSemana(alerta) >= estadoConductor(alerta).cuotaSemanal}
+                puntaje={puntajeCompa(alerta, metas[clave] ?? [])}
+              />
+            </div>
+          ) : pestana === 'moto' ? (
             <div className="flex-1 overflow-y-auto"><MiMoto alerta={alerta} frecuencia={frecuencia} onFrecuencia={(f) => setFrecuencias((x) => ({ ...x, [clave]: f }))} /></div>
           ) : (
           <>
@@ -483,10 +486,9 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
           >
             <p className="mx-auto w-fit rounded-full bg-white/80 px-3 py-0.5 text-[11px] text-[#5B6B82]">Hoy</p>
             {frecuencia !== 'apagado' && (
-              <div className="max-w-[85%] rounded-2xl rounded-tl-sm border-l-4 border-[#85C8FF] bg-white px-3 py-2 text-[13px] leading-snug text-[#13233F] shadow-sm">
-                <p className="text-[11px] font-semibold text-[#0B1FA0]">{frecuencia === 'diario' ? 'Tu avance de hoy' : 'Tu avance de la semana'}</p>
+              <p className="mx-auto max-w-[88%] rounded-xl bg-[#E7EEFF]/80 px-3 py-1.5 text-center text-[12px] leading-snug text-[#0B1FA0]">
                 {frase}
-              </div>
+              </p>
             )}
             <AnimatePresence>
               {!escribiendo || conversacion.length ? (
