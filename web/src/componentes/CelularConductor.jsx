@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import Mascota from './Mascota.jsx'
 import MetasConductor from './MetasConductor.jsx'
 import { claveAlerta } from './comunes.jsx'
-import { COMODIN, abonadoSemana, estadoConductor, frasesDelDia, puntajeCompa, soles } from '../programa.js'
+import { COMODIN, LIZZO, abonadoSemana, estadoConductor, frasesDelDia, puntajeCompa, soles } from '../programa.js'
 
 // Simulación de lo que recibe el conductor. Las propuestas quedan como solicitudes:
 // un asesor de Millennium las confirma antes de que cambien las condiciones del contrato.
@@ -66,8 +66,8 @@ function opcionesPara(alerta) {
   if (codigos.includes('taller_preventivo') || alerta.estado_gestion === 'VERIFICACION_OPERATIVA_TALLER') {
     opciones.push({
       id: 'taller',
-      texto: 'Mi moto está en el taller',
-      respuesta: 'Gracias por avisar. Te paso un taller en convenio y un asesor te llama para ver cómo te ayudamos con tu cuota mientras la reparan.',
+      texto: 'Mi vehículo está en el taller',
+      respuesta: 'Gracias por avisar. Si fue un accidente, tu nivel Lizzo+ queda congelado mientras dure la reparación. Te paso un taller en convenio y te llamo para ver tu cuota.',
       acuerdo: 'Avisó que el vehículo está en taller',
     })
   }
@@ -88,7 +88,7 @@ function opcionesPara(alerta) {
   return opciones
 }
 
-export const PREGUNTAS_SUGERIDAS = ['¿Cuánto pago y cuándo?', '¿Dónde pago?', '¿Cuántos comodines tengo?', '¿Cuándo será mía la moto?']
+export const PREGUNTAS_SUGERIDAS = ['¿Cuánto pago y cuándo?', '¿Dónde pago?', '¿Cuántos comodines tengo?', '¿Cuándo será mío el vehículo?']
 const MAX_PREGUNTAS = 2
 
 // Respuestas simples con los datos de este conductor. Lo que no entiende pasa a la asesora.
@@ -108,12 +108,12 @@ function responder(pregunta, alerta) {
   if (tiene('cuánto', 'cuanto', 'debo', 'monto', 'cuota', 'cuándo pago', 'cuando pago', 'vence', 'fecha')) {
     return `Tu cuota de esta semana es de ${soles(e.cuotaSemanal)} y vence el ${vence}. Si prefieres, con ${soles(e.abonoDiario)} al día la completas.`
   }
-  if (tiene('mía', 'mia', 'dueño', 'dueno', 'termino', 'falta', 'acabo')) {
+  if (tiene('mía', 'mia', 'mío', 'mio', 'dueño', 'dueno', 'termino', 'falta', 'acabo')) {
     const mes = e.fechaDueno ? e.fechaDueno.toLocaleDateString('es-PE', { month: 'long', year: 'numeric' }) : 'pronto'
-    return `Ya llevas ${Math.round(e.avance * 100)} % de tu moto. Si sigues puntual, es tuya en ${mes}. Lo más cercano: ${e.siguiente ? `en ${e.faltan} cuotas, ${e.siguiente.titulo.toLowerCase()}` : 'ya ganaste todos los premios'}.`
+    return `Ya llevas ${Math.round(e.avance * 100)} % de tu vehículo. Si sigues puntual, es tuyo en ${mes}. Lo más cercano: ${e.siguiente ? `en ${e.faltan} cuotas, ${e.siguiente.titulo.charAt(0).toLowerCase() + e.siguiente.titulo.slice(1)}` : 'ya ganaste todos los premios'}.`
   }
-  if (tiene('premio', 'tasa', 'racha', 'nivel', 'mantenimiento')) {
-    return `Llevas ${e.racha} cuotas puntuales seguidas. ${e.siguiente ? `Te faltan ${e.faltan} para: ${e.siguiente.titulo.toLowerCase()}.` : 'Ya ganaste todos los premios.'}`
+  if (tiene('premio', 'tasa', 'racha', 'nivel', 'mantenimiento', 'lizzo', 'top', 'vip')) {
+    return `Estás en Lizzo+ ${e.nivel.nombre}. Si pagas a tiempo esta semana, ${e.ciclo.siPaga.tipo === 'sube' ? `subes a ${e.ciclo.siPaga.nombre}` : `te mantienes en ${e.ciclo.siPaga.nombre}`}. Llevas ${e.racha} cuotas puntuales seguidas. ${e.siguiente ? `Te faltan ${e.faltan} para: ${e.siguiente.titulo.charAt(0).toLowerCase() + e.siguiente.titulo.slice(1)}.` : 'Ya ganaste todos los premios.'}`
   }
   return null
 }
@@ -238,6 +238,62 @@ function NotaDeVoz({ texto }) {
   )
 }
 
+const NOMBRES_MES = ['Hace 2 meses', 'Mes pasado', 'Este mes']
+
+function NivelLizzo({ e }) {
+  const [abierto, setAbierto] = useState(false)
+  const proximo = LIZZO[e.nivel.numero] // siguiente nivel, si existe
+  return (
+    <div className="rounded-2xl bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between">
+        <p className="text-[12px] text-[#5B6B82]">Tu nivel en Lizzo+</p>
+        <span className="flex gap-1" aria-label={`Nivel ${e.nivel.numero} de 3`}>
+          {LIZZO.map((n) => <span key={n.numero} className={`h-1.5 w-5 rounded-full ${n.numero <= e.nivel.numero ? 'bg-[#0B1FA0]' : 'bg-[#E7EEFF]'}`} />)}
+        </span>
+      </div>
+      <p className="font-display text-[22px] font-bold text-[#070F3F]">{e.nivel.nombre}</p>
+
+      <div className="mt-2 grid grid-cols-3 gap-1.5 text-center" aria-label="Meses puntuales del ciclo">
+        {e.ciclo.meses.map((m, i) => (
+          <div key={i} className={`rounded-lg px-1 py-1.5 text-[10.5px] leading-tight ${m === true ? 'bg-[#E8F5EE] text-[#064E30]' : m === false ? 'bg-[#FFEDEB] text-[#8A1C12]' : m === 'pendiente' ? 'bg-[#E7EEFF] text-[#0B1FA0]' : 'bg-[#EEF2F7] text-[#5B6B82]'}`}>
+            <span className="block font-bold">{m === true ? 'Puntual' : m === false ? 'No puntual' : m === 'pendiente' ? 'En juego' : 'Sin datos'}</span>
+            {NOMBRES_MES[i]}
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3 flex gap-1.5" aria-label="Últimas 8 cuotas">
+        {e.ultimas.map((ok, i) => (
+          <span key={i} className={`h-1.5 flex-1 rounded-full ${ok === null ? 'bg-[#EEF2F7]' : ok ? 'bg-[#067647]' : 'bg-[#FF6B5E]'}`} />
+        ))}
+      </div>
+      <p className="mt-1 text-[11px] text-[#5B6B82]">{e.racha} {e.racha === 1 ? 'cuota puntual seguida' : 'cuotas puntuales seguidas'}</p>
+
+      <button onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} className="mt-2 text-[12px] font-semibold text-[#0B1FA0] underline-offset-2 hover:underline">
+        {abierto ? 'Ocultar beneficios' : `Ver tus beneficios ${e.nivel.nombre}`}
+      </button>
+      <AnimatePresence initial={false}>
+        {abierto && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+            <ul className="mt-2 space-y-1 text-[12px] text-[#13233F]">
+              {e.nivel.beneficios.map((b) => <li key={b} className="flex gap-1.5"><span className="text-[#067647]" aria-hidden="true">✓</span>{b}</li>)}
+            </ul>
+            <p className="mt-2 text-[11px] font-bold text-[#0B1FA0]">Nuevo con Compa</p>
+            <ul className="mt-1 space-y-1 text-[12px] text-[#13233F]">
+              {LIZZO.slice(0, e.nivel.numero).flatMap((n) => n.compa).map((b) => <li key={b} className="flex gap-1.5"><span className="text-[#0B1FA0]" aria-hidden="true">+</span>{b}</li>)}
+            </ul>
+            {proximo && (
+              <p className="mt-2 rounded-lg bg-[#EEF2F7] px-2.5 py-1.5 text-[11.5px] text-[#13233F]">
+                En {proximo.nombre} sumas: {[...proximo.beneficios.filter((b) => !e.nivel.beneficios.includes(b)), ...proximo.compa].slice(0, 3).join(', ').toLowerCase()}.
+              </p>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
 function MiMoto({ alerta, frecuencia, onFrecuencia }) {
   const e = estadoConductor(alerta)
   const abonado = abonadoSemana(alerta, e)
@@ -253,36 +309,22 @@ function MiMoto({ alerta, frecuencia, onFrecuencia }) {
             initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }} />
         </div>
         <p className="mt-2 text-[12.5px] text-white/85">Vence el {vence}. Con {soles(e.abonoDiario)} al día la completas.</p>
-        {e.siguiente && (
-          <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-[12.5px]">
-            Si la pagas a tiempo, te {e.faltan === 1 ? 'falta 1 cuota' : `faltan ${e.faltan} cuotas`} para: <b>{e.siguiente.titulo.toLowerCase()}</b>.
-          </p>
-        )}
+        <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-[12.5px] leading-snug">
+          {e.ciclo.enJuego ? (
+            <>Esta cuota decide tu nivel: a tiempo, {e.ciclo.siPaga.tipo === 'sube' ? <>subes a <b>Lizzo+ {e.ciclo.siPaga.nombre}</b></> : <>te mantienes en <b>Lizzo+ {e.ciclo.siPaga.nombre}</b></>}; con atraso, {e.ciclo.siNoPaga.tipo === 'baja' ? <>bajas a <b>{e.ciclo.siNoPaga.nombre}</b></> : <>te quedas en <b>{e.ciclo.siNoPaga.nombre}</b></>}.</>
+          ) : (
+            <>Pagándola a tiempo sigues sumando para tu nivel Lizzo+.</>
+          )}
+        </p>
       </div>
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <div className="flex items-baseline justify-between">
-          <p className="text-[12px] text-[#5B6B82]">Tu racha</p>
-          <span className="rounded-full bg-[#E7EEFF] px-2 py-0.5 text-[11px] font-bold text-[#0B1FA0]">{e.nivel.nombre}</span>
-        </div>
-        <p className="font-display text-[20px] font-bold text-[#070F3F]">{e.racha} {e.racha === 1 ? 'cuota puntual' : 'cuotas puntuales'}</p>
-        <div className="mt-2 flex gap-1.5" aria-label="Últimas 8 cuotas">
-          {e.ultimas.map((ok, i) => (
-            <span key={i} className={`h-2 flex-1 rounded-full ${ok === null ? 'bg-[#EEF2F7]' : ok ? 'bg-[#067647]' : 'bg-[#FF6B5E]'}`} />
-          ))}
-        </div>
-        {e.hitosLogrados.length > 0 && (
-          <ul className="mt-2 space-y-1 text-[12px] text-[#067647]">
-            {e.hitosLogrados.map((h) => <li key={h.cuotas} className="flex items-center gap-1.5"><span aria-hidden="true">✓</span>{h.titulo}</li>)}
-          </ul>
-        )}
-      </div>
+      <NivelLizzo e={e} />
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-white p-3 shadow-sm">
-          <p className="text-[11px] text-[#5B6B82]">Tu moto</p>
-          <p className="font-display text-lg font-bold text-[#070F3F]">{Math.round(e.avance * 100)} % tuya</p>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#E7EEFF]"><div className="h-full rounded-full bg-[#0B1FA0]" style={{ width: `${Math.max(3, e.avance * 100)}%` }} /></div>
+          <p className="text-[11px] text-[#5B6B82]">Tu vehículo</p>
+          <p className="font-display text-lg font-bold text-[#070F3F]">{Math.round(e.avance * 100)} % tuyo</p>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#E7EEFF]"><motion.div className="h-full origin-left rounded-full bg-[#0B1FA0]" style={{ width: `${Math.max(3, e.avance * 100)}%` }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.1, duration: 0.6, ease: [0.23, 1, 0.32, 1] }} /></div>
           <p className="mt-1.5 text-[11px] text-[#5B6B82]">Dueño en {mes}</p>
         </div>
         <div className="rounded-2xl bg-white p-3 shadow-sm">
@@ -405,8 +447,8 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
           Así le llega Compa al conductor
         </h2>
         <p className="mt-3 leading-relaxed text-niebla">
-          Un audio corto firmado por su asesora y opciones con un solo toque. En "Mi moto" ve cuánto de la moto ya es suyo,
-          su racha y el próximo premio. En "Metas" arma un plan para lo que le importa, como salir de Infocorp o algo para sus hijos,
+          Un audio corto firmado por su asesora y opciones con un solo toque. En "Mi vehículo" ve su nivel Lizzo+, qué cuota lo decide, cuánto del vehículo ya es suyo
+          y su racha. En "Metas" arma un plan para lo que le importa, como salir de Infocorp o algo para sus hijos,
           siempre después de cubrir su cuota. Si algo le está costando, tiene una salida antes de atrasarse.
         </p>
 
@@ -457,26 +499,26 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
             </div>
           </header>
           <nav className="flex bg-[#13233F] px-3 text-[13px] font-semibold text-white/60">
-            {[['chat', 'Mensajes'], ['moto', 'Mi moto'], ['metas', 'Metas']].map(([id, nombre]) => (
+            {[['chat', 'Mensajes'], ['moto', 'Mi vehículo'], ['metas', 'Metas']].map(([id, nombre]) => (
               <button key={id} onClick={() => setPestana(id)} aria-pressed={pestana === id}
                 className={`relative flex-1 py-2 ${pestana === id ? 'text-white' : 'hover:text-white/80'}`}>
                 {nombre}
-                {pestana === id && <span className="absolute inset-x-3 bottom-0 h-[3px] rounded-t bg-[#85C8FF]" />}
+                {pestana === id && <motion.span layoutId="pestana-celular" className="absolute inset-x-3 bottom-0 h-[3px] rounded-t bg-[#85C8FF]" transition={{ type: 'spring', duration: 0.35, bounce: 0.15 }} />}
               </button>
             ))}
           </nav>
 
           {pestana === 'metas' ? (
-            <div className="flex-1 overflow-y-auto">
+            <motion.div key="metas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }} className="flex-1 overflow-y-auto">
               <MetasConductor
                 metas={metas[clave] ?? []}
                 onCambiar={(lista) => setMetas((x) => ({ ...x, [clave]: lista }))}
                 cuotaCubierta={abonadoSemana(alerta) >= estadoConductor(alerta).cuotaSemanal}
                 puntaje={puntajeCompa(alerta, metas[clave] ?? [])}
               />
-            </div>
+            </motion.div>
           ) : pestana === 'moto' ? (
-            <div className="flex-1 overflow-y-auto"><MiMoto alerta={alerta} frecuencia={frecuencia} onFrecuencia={(f) => setFrecuencias((x) => ({ ...x, [clave]: f }))} /></div>
+            <motion.div key="moto" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }} className="flex-1 overflow-y-auto"><MiMoto alerta={alerta} frecuencia={frecuencia} onFrecuencia={(f) => setFrecuencias((x) => ({ ...x, [clave]: f }))} /></motion.div>
           ) : (
           <>
           <div
@@ -515,14 +557,18 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
 
           {!elegida && !escribiendo && !preguntando && (
             <div className="max-h-52 space-y-1.5 overflow-y-auto border-t border-[#13233F]/10 bg-white/90 p-3">
-              {opciones.map((o) => (
-                <button
+              {opciones.map((o, i) => (
+                <motion.button
                   key={o.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: [0, 0.04, 0.07, 0.1, 0.12, 0.14, 0.16, 0.18][i] ?? 0.18, duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => elegir(o)}
                   className="w-full rounded-xl bg-[#13233F]/5 px-3 py-2.5 text-left text-sm font-semibold text-[#13233F] ring-1 ring-[#13233F]/10 transition-colors hover:bg-[#E8EDFB]"
                 >
                   {o.texto}
-                </button>
+                </motion.button>
               ))}
             </div>
           )}

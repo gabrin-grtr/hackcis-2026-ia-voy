@@ -123,10 +123,10 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
           const pg = estadoConductor(alerta)
           return (
             <div className="mt-5 rounded-lg bg-marca-suave px-4 py-3 text-sm leading-relaxed">
-              <b>Dueño puntual:</b> va en la cuota {pg.cuota} de {SUPUESTOS.plazo} y lleva {pg.racha} {pg.racha === 1 ? 'cuota puntual' : 'cuotas puntuales'} seguidas.
-              {pg.siguiente
-                ? <> Recuérdale que le {pg.faltan === 1 ? 'falta 1 cuota' : `faltan ${pg.faltan} cuotas`} para: {pg.siguiente.titulo.toLowerCase()}.</>
-                : ' Ya ganó todos los premios: que no los pierda.'}
+              <b>Lizzo+ {pg.nivel.nombre}:</b> va en la cuota {pg.cuota} de {SUPUESTOS.plazo} y lleva {pg.racha} {pg.racha === 1 ? 'cuota puntual' : 'cuotas puntuales'} seguidas.
+              {pg.ciclo.enJuego
+                ? <> Esta cuota decide su nivel: recuérdale que a tiempo {pg.ciclo.siPaga.tipo === 'sube' ? `sube a ${pg.ciclo.siPaga.nombre}` : `se mantiene en ${pg.ciclo.siPaga.nombre}`} y con atraso {pg.ciclo.siNoPaga.tipo === 'baja' ? `baja a ${pg.ciclo.siNoPaga.nombre}` : `se queda en ${pg.ciclo.siNoPaga.nombre}`}.</>
+                : pg.siguiente ? <> Le {pg.faltan === 1 ? 'falta 1 cuota' : `faltan ${pg.faltan} cuotas`} puntuales para: {pg.siguiente.titulo.charAt(0).toLowerCase() + pg.siguiente.titulo.slice(1)}.</> : null}
             </div>
           )
         })()}
@@ -160,7 +160,7 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
                   key="btn"
                   whileTap={{ scale: 0.97 }}
                   onClick={() => onAprobar(mensaje)}
-                  className="mt-3 rounded bg-marca px-5 py-2.5 font-bold text-white transition-colors hover:bg-tinta"
+                  className="mt-3 rounded boton-marca px-5 py-2.5 font-bold text-white transition-colors"
                 >
                   Aprobar mensaje
                 </motion.button>

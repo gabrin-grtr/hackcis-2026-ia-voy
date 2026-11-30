@@ -58,7 +58,7 @@ export default function Simulador({ enLinea, cupoVigente, onAplicado }) {
           </div>
           {!enLinea && <p className="mt-4 text-xs text-niebla">Con la API encendida se pueden simular también el tramo crítico y la batería.</p>}
           {enLinea && (
-            <button onClick={aplicar} className="mt-6 rounded bg-marca px-5 py-2.5 font-bold text-white">
+            <button onClick={aplicar} className="mt-6 rounded boton-marca px-5 py-2.5 font-bold text-white">
               Aplicar a la cola
             </button>
           )}

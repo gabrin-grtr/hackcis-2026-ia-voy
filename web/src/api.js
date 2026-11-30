@@ -78,3 +78,64 @@ export async function registrarSeguimiento({ clave, estado, nota = '' }, enLinea
 export async function reiniciarSeguimiento(enLinea) {
   if (enLinea) await pedir('/api/seguimiento', { method: 'DELETE' })
 }
+
+// Entregable oficial (codigo_cliente, fecha_corte, probabilidad). Sin API, se arma con los
+// datos de demostración para que la sección y la descarga funcionen igual.
+const COLUMNAS_ENTREGABLE = ['codigo_cliente', 'fecha_corte', 'probabilidad']
+
+function nivelEntregable(p) {
+  if (p >= 0.7) return 'Crítico'
+  if (p >= 0.45) return 'Alto'
+  if (p >= 0.2) return 'Moderado'
+  return 'Bajo'
+}
+
+function resumenLocal(registros, origen) {
+  const probs = registros.map((r) => r.probabilidad).sort((a, b) => a - b)
+  const n = probs.length
+  const q = (f) => (n ? probs[Math.min(n - 1, Math.floor(f * (n - 1)))] : 0)
+  const niveles = ['Crítico', 'Alto', 'Moderado', 'Bajo']
+  const conteo = Object.fromEntries(niveles.map((x) => [x, 0]))
+  registros.forEach((r) => { conteo[r.nivel_riesgo] += 1 })
+  const rangos = ['0-20 %', '20-40 %', '40-60 %', '60-80 %', '80-100 %']
+  const hist = [0, 0, 0, 0, 0]
+  probs.forEach((p) => { hist[Math.min(4, Math.floor(p / 0.2))] += 1 })
+  return {
+    fecha_corte: registros[0]?.fecha_corte ?? '',
+    origen,
+    columnas_csv: COLUMNAS_ENTREGABLE,
+    estadisticas: {
+      total_clientes: n,
+      probabilidad_media: n ? probs.reduce((a, b) => a + b, 0) / n : 0,
+      probabilidad_mediana: q(0.5),
+      probabilidad_p90: q(0.9),
+      probabilidad_min: probs[0] ?? 0,
+      probabilidad_max: probs[n - 1] ?? 0,
+      por_nivel: niveles.map((x) => ({ nivel: x, cantidad: conteo[x], porcentaje: n ? Math.round((conteo[x] / n) * 1000) / 10 : 0 })),
+      histograma: rangos.map((rango, i) => ({ rango, cantidad: hist[i] })),
+    },
+    registros: [...registros].sort((a, b) => b.probabilidad - a.probabilidad || a.codigo_cliente.localeCompare(b.codigo_cliente)),
+  }
+}
+
+export async function obtenerEntregable() {
+  try {
+    const datos = await pedir('/api/entregable')
+    return { ...datos, enLinea: true }
+  } catch {
+    const d = await cargarDemo()
+    const fecha = '2026-11-01'
+    const porCliente = new Map()
+    d.alertas.forEach((a) => {
+      const p = Math.round(Number(a.probabilidad_atraso) * 10000) / 10000
+      if (!porCliente.has(a.codigo_cliente) || porCliente.get(a.codigo_cliente) < p) porCliente.set(a.codigo_cliente, p)
+    })
+    const registros = [...porCliente].map(([codigo_cliente, probabilidad]) => ({ codigo_cliente, fecha_corte: fecha, probabilidad, nivel_riesgo: nivelEntregable(probabilidad) }))
+    return { ...resumenLocal(registros, 'datos de demostración (sin API)'), enLinea: false }
+  }
+}
+
+export function csvDesdeRegistros(registros) {
+  const filas = [...registros].sort((a, b) => a.codigo_cliente.localeCompare(b.codigo_cliente))
+  return [COLUMNAS_ENTREGABLE.join(','), ...filas.map((r) => `${r.codigo_cliente},${r.fecha_corte},${r.probabilidad}`)].join('\n') + '\n'
+}
