@@ -390,15 +390,15 @@ export default function App() {
         <footer className="mt-10 grid gap-8 rounded-3xl border border-white/70 bg-white/85 px-6 backdrop-blur-md py-10 text-sm sm:grid-cols-3 lg:px-12">
           <div>
             <p className="font-display text-lg font-semibold">Compa</p>
-            <p className="mt-2 leading-relaxed text-niebla">Radar preventivo de cobranzas para el leasing de motos y taxis de Millennium. Hack[CIS] UNI 2026.</p>
+            <p className="mt-2 leading-relaxed text-niebla">El aliado inteligente de Lizzo para nuestros taxistas y asesores. Une IA y telemetría vehicular para acompañar cada jornada.</p>
           </div>
           <div>
-            <p className="font-display text-lg font-semibold">Cómo decide</p>
-            <p className="mt-2 leading-relaxed text-niebla">El modelo estima el riesgo de cada cuota; las reglas de cobranza definen la acción, el canal y el responsable.</p>
+            <p className="font-display text-lg font-semibold">Solución</p>
+            <p className="mt-2 leading-relaxed text-niebla">Analítica predictiva que interpreta las señales de la ruta antes del atraso, activando acuerdos preventivos y asistencia automatizada para tender la mano a tiempo.</p>
           </div>
           <div>
-            <p className="font-display text-lg font-semibold">Privacidad</p>
-            <p className="mt-2 leading-relaxed text-niebla">Compa recomienda; las personas deciden. Ninguna medida contractual se aplica sin revisión humana y la web no muestra ubicaciones ni rutas.</p>
+            <p className="font-display text-lg font-semibold">Impacto</p>
+            <p className="mt-2 leading-relaxed text-niebla">Mayor precisión al acordar, menos desgaste operativo al cobrar y más cuotas al día con total tranquilidad para el conductor y la cartera.</p>
           </div>
         </footer>
       </div>
