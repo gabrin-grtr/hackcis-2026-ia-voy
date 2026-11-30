@@ -57,6 +57,7 @@ def test_voz_devuelve_mp3_neural(monkeypatch):
         assert "Hola" in texto
         return b"ID3-FAKE-MP3"
 
+    monkeypatch.setenv("COMPA_VOZ_CON_DATOS_REALES", "si")
     monkeypatch.setattr("src.api.servidor.sintetizar_voz", falso_tts)
     r = cliente.post("/api/voz", json={"texto": "Hola conductor"})
     assert r.status_code == 200
