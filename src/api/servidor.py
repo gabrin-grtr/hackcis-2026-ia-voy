@@ -24,7 +24,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from src.agente_compa.agente import AgenteCompa
-from src.api.entregable import cargar_tabla_entregable, csv_entregable, resumen_entregable
+from src.api.entregable import cargar_tabla_entregable, csv_entregable, hallazgos_y_mejoras_leasing, resumen_entregable
 from src.api.perfil import FuenteGps, FuenteGpsDemo, construir_perfil
 from src.api.seguimiento import ESTADOS, Seguimiento
 from src.api.voz import sintetizar_voz
@@ -212,3 +212,8 @@ def descargar_entregable_csv() -> Response:
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="entregable_millennium_{fecha}.csv"'},
     )
+
+
+@app.get("/api/hallazgos")
+def obtener_hallazgos() -> dict[str, Any]:
+    return hallazgos_y_mejoras_leasing()

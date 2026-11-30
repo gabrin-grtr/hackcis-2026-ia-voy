@@ -86,3 +86,11 @@ def test_entregable_json_y_csv(tmp_path, monkeypatch):
     lineas = descarga.text.strip().splitlines()
     assert lineas[0] == "codigo_cliente,fecha_corte,probabilidad"
     assert len(lineas) == 3
+
+
+
+def test_hallazgos_y_mejoras_leasing():
+    datos = cliente.get("/api/hallazgos").json()
+    assert datos["muestra_analizada"]["contratos"] == 498
+    assert len(datos["hallazgos_estadisticos"]) == 6
+    assert len(datos["cambios_estrategicos_operacion"]) >= 3
