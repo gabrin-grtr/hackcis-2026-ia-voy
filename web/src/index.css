@@ -43,6 +43,41 @@
   button:not(:disabled):active { transform: scale(0.97); }
 }
 
+/* Esqueleto de carga: un brillo que recorre el bloque mientras llegan los datos. */
+.esqueleto {
+  background: linear-gradient(90deg, #E8ECEF 0%, #F4F6F8 45%, #E8ECEF 90%) 0 0 / 200% 100%;
+  animation: brillo 1.3s linear infinite;
+}
+@keyframes brillo { to { background-position: -200% 0; } }
+
+/* Barras de avance: crecen con transform (GPU), nunca animando el ancho. */
+.barra { transform-origin: left; transition: transform 450ms var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto { animation: none; }
+  .barra { transition-duration: 0ms; }
+}
+
+/* Ciudad del inicio: los vehículos ruedan por su calle y, al entrar, viajan al radar. */
+.ciudad-punto { transition: transform 1.15s cubic-bezier(0.77, 0, 0.175, 1); }
+.ciudad-rueda-x { animation: rueda-x linear infinite alternate; }
+.ciudad-rueda-y { animation: rueda-y linear infinite alternate; }
+@keyframes rueda-x { from { transform: translateX(-36px); } to { transform: translateX(36px); } }
+@keyframes rueda-y { from { transform: translateY(-30px); } to { transform: translateY(30px); } }
+.ciudad-calles, .ciudad-anillos { transition: opacity 0.8s ease; }
+
+/* Botón principal con degradado; al pasar el cursor se aclara sin cambiar de forma. */
+.boton-marca { background-image: linear-gradient(135deg, #2347D6 0%, #0B1FA0 55%, #081784 100%); }
+@media (hover: hover) and (pointer: fine) { .boton-marca:hover { filter: brightness(1.12); } }
+
+/* Barra superior oscura con degradado, de la noche al azul de la marca. */
+.barra-nav { background: linear-gradient(90deg, #04081A 0%, #0B1A55 55%, #0B1FA0 100%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ciudad-rueda-x, .ciudad-rueda-y { animation: none; }
+  .ciudad-punto, .ciudad-calles, .ciudad-anillos { transition-duration: 0ms; }
+}
+
 /* Panel de contenido: superficie blanca con borde fino. */
 .panel {
   background: #FFFFFF;

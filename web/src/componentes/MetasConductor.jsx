@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react'
 import { TRAMOS_PUNTAJE, soles } from '../programa.js'
 
 // Metas personales del conductor. Son privadas: no se envían al panel del analista.
@@ -29,7 +29,10 @@ function NuevaMeta({ onCrear, onCancelar, plantilla }) {
   const [nombre, setNombre] = useState(plantilla.nombre)
   const [monto, setMonto] = useState(plantilla.monto)
   return (
-    <form
+    <motion.form
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
       onSubmit={(e) => { e.preventDefault(); if (monto > 0) onCrear({ ...plantilla, nombre: nombre.trim() || plantilla.nombre, monto: Number(monto) }) }}
       className="space-y-3 rounded-2xl bg-white p-4 shadow-sm"
     >
@@ -52,11 +55,12 @@ function NuevaMeta({ onCrear, onCancelar, plantilla }) {
         <button type="submit" className="flex-1 rounded-lg bg-[#0B1FA0] py-2 text-[13px] font-bold text-white">Armar mi plan</button>
         <button type="button" onClick={onCancelar} className="rounded-lg px-3 py-2 text-[13px] font-semibold text-[#5B6B82]">Cancelar</button>
       </div>
-    </form>
+    </motion.form>
   )
 }
 
 function PlanMeta({ meta, onAhorrar, onRitmo, onQuitar }) {
+  const [sumado, setSumado] = useState(null)
   const ritmo = RITMOS.find((r) => r.diario === meta.diario) ?? { diario: meta.diario, comparacion: 'lo que elegiste' }
   const libre = !RITMOS.some((r) => r.diario === meta.diario)
   const falta = Math.max(0, meta.monto - meta.ahorrado)
@@ -83,15 +87,16 @@ function PlanMeta({ meta, onAhorrar, onRitmo, onQuitar }) {
         </span>
       </p>
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#E7EEFF]">
-        <div className="h-full rounded-full bg-[#067647] transition-[width] duration-300" style={{ width: `${Math.max(2, avance * 100)}%` }} />
+        <div className="barra h-full w-full rounded-full bg-[#067647]" style={{ transform: `scaleX(${Math.max(0.02, avance)})` }} />
       </div>
 
       {lista ? (
-        <p className="mt-3 rounded-xl bg-[#E8F5EE] px-3 py-2 text-[12.5px] text-[#064E30]">
+        <motion.p initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', duration: 0.45, bounce: 0.25 }}
+          className="mt-3 rounded-xl bg-[#E8F5EE] px-3 py-2 text-[12.5px] text-[#064E30]">
           {meta.tipo === 'infocorp'
             ? `¡Lo juntaste! ${soles(meta.monto)} pasan a tu cuenta. Paga, pide tu constancia y en unas 3 semanas tu deuda figura como pagada.`
             : `¡Meta cumplida! ${soles(meta.monto)} pasan a tu cuenta.`}
-        </p>
+        </motion.p>
       ) : (
         <>
           <div className="mt-3 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Cuánto apartar al día">
@@ -102,10 +107,10 @@ function PlanMeta({ meta, onAhorrar, onRitmo, onQuitar }) {
               </button>
             ))}
             <label className={`flex items-center rounded-lg px-1.5 text-[12px] font-bold ${libre ? 'bg-[#0B1FA0] text-white' : 'bg-[#EEF2F7] text-[#13233F]'}`}>
-              <span className="sr-only">Otro monto diario</span>S/
-              <input type="number" min="1" max="500" placeholder="otro" value={libre ? meta.diario : ''}
+              <span className="sr-only">Otro monto diario</span>{libre && 'S/'}
+              <input type="number" min="1" max="500" placeholder="Otro" value={libre ? meta.diario : ''}
                 onChange={(e) => { const v = Math.max(1, Math.min(500, Number(e.target.value) || 1)); onRitmo(v) }}
-                className="w-full bg-transparent pl-0.5 outline-none placeholder:text-current placeholder:opacity-60" />
+                className="w-full min-w-0 bg-transparent pl-0.5 text-center outline-none placeholder:text-current placeholder:opacity-70" />
             </label>
           </div>
           <p className="mt-2 text-[12.5px] leading-snug text-[#13233F]">
@@ -114,18 +119,43 @@ function PlanMeta({ meta, onAhorrar, onRitmo, onQuitar }) {
           {meta.tipo === 'infocorp' && (
             <ol className="mt-2 space-y-1 text-[11.5px] leading-snug text-[#5B6B82]">
               <li>1. Pregunta a quien le debes si te hace descuento por pagar todo junto.</li>
-              <li>2. Junta el monto con tu alcancía, sin tocar tu cuota de la moto.</li>
+              <li>2. Junta el monto con tu alcancía, sin tocar tu cuota.</li>
               <li>3. Paga y pide tu constancia: figura como pagada en unas 3 semanas.</li>
             </ol>
           )}
           <p className="mt-2 text-[11px] text-[#5B6B82]">Queda bloqueado hasta cumplir la meta; ahí se libera a tu cuenta.</p>
-          <button onClick={() => onAhorrar(ritmo.diario)} className="mt-3 w-full rounded-lg bg-[#E7EEFF] py-2 text-[13px] font-bold text-[#0B1FA0] hover:bg-[#D6E2FF]">
-            Hoy aparté {soles(ritmo.diario)}
-          </button>
+          <div className="relative mt-3">
+            <button onClick={() => { onAhorrar(ritmo.diario); setSumado({ id: Date.now(), monto: ritmo.diario }) }}
+              className="w-full rounded-lg bg-[#E7EEFF] py-2 text-[13px] font-bold text-[#0B1FA0] hover:bg-[#D6E2FF]">
+              Hoy aparté {soles(ritmo.diario)}
+            </button>
+            <AnimatePresence>
+              {sumado && (
+                <motion.span key={sumado.id} aria-live="polite"
+                  initial={{ opacity: 0, y: 0, scale: 0.9 }} animate={{ opacity: [0, 1, 1, 0], y: -26, scale: 1 }}
+                  transition={{ duration: 0.9, ease: [0.23, 1, 0.32, 1], times: [0, 0.15, 0.7, 1] }}
+                  onAnimationComplete={() => setSumado(null)}
+                  className="pointer-events-none absolute right-3 top-0 rounded-full bg-[#067647] px-2 py-0.5 text-[11px] font-bold text-white">
+                  +{soles(sumado.monto)}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </div>
         </>
       )}
     </div>
   )
+}
+
+function Numero({ valor }) {
+  const [mostrado, setMostrado] = useState(valor)
+  const reducido = useReducedMotion()
+  useEffect(() => {
+    if (reducido) { setMostrado(valor); return undefined }
+    const control = animate(mostrado, valor, { duration: 0.45, ease: [0.23, 1, 0.32, 1], onUpdate: (v) => setMostrado(Math.round(v)) })
+    return () => control.stop()
+  }, [valor]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <span className="tabular-nums">{mostrado}</span>
 }
 
 function PuntajeCompa({ puntaje }) {
@@ -138,11 +168,11 @@ function PuntajeCompa({ puntaje }) {
         <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold text-[#85C8FF]">{tramo.nombre}</span>
       </div>
       <p className="font-display text-[34px] font-bold leading-none">
-        <motion.span key={total} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>{total}</motion.span>
+        <Numero valor={total} />
         <span className="text-[15px] font-semibold text-white/50"> / 1000</span>
       </p>
       <div className="relative mt-3 h-2 rounded-full bg-white/15">
-        <div className="h-full rounded-full bg-[#85C8FF] transition-[width] duration-300" style={{ width: `${total / 10}%` }} />
+        <div className="barra h-full w-full rounded-full bg-[#85C8FF]" style={{ transform: `scaleX(${total / 1000})` }} />
         {TRAMOS_PUNTAJE.slice(1).map((t) => <span key={t.desde} className="absolute top-[-3px] h-[14px] w-px bg-white/40" style={{ left: `${t.desde / 10}%` }} />)}
       </div>
       <p className="mt-2 text-[12.5px] leading-snug text-white/85">
@@ -158,7 +188,7 @@ function PuntajeCompa({ puntaje }) {
             {partes.map((p) => (
               <li key={p.nombre} className="mt-2 text-[11.5px]">
                 <span className="flex justify-between text-white/80"><span>{p.nombre}</span><span>{p.valor} de {p.maximo}</span></span>
-                <span className="mt-1 block h-1 rounded-full bg-white/15"><span className="block h-full rounded-full bg-white/70" style={{ width: `${(p.valor / p.maximo) * 100}%` }} /></span>
+                <span className="mt-1 block h-1 rounded-full bg-white/15"><span className="barra block h-full w-full rounded-full bg-white/70" style={{ transform: `scaleX(${p.valor / p.maximo})` }} /></span>
               </li>
             ))}
             <li className="mt-2 text-[11px] leading-snug text-white/60">Es solo de Millennium: no es Infocorp ni usa tu ubicación. Atrasarte sin avisar lo baja.</li>
@@ -178,7 +208,7 @@ export default function MetasConductor({ metas, onCambiar, cuotaCubierta, puntaj
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         <p className="font-display text-[20px] font-bold leading-tight text-[#070F3F]">Tus metas</p>
         <p className="mt-1 text-[12.5px] leading-snug text-[#13233F]">
-          Primero tu cuota de la moto; lo que sobra va a tus metas.
+          Primero tu cuota del vehículo; lo que sobra va a tus metas.
           {cuotaCubierta ? ' Tu cuota de esta semana ya está cubierta.' : ' Esta semana aún falta completar tu cuota.'}
         </p>
         <p className="mt-2 text-[11px] text-[#5B6B82]">Tu ahorro queda bloqueado a tu nombre y se libera a tu cuenta al cumplir la meta. Solo tú ves tus metas.</p>

@@ -191,6 +191,10 @@ class SolicitudVoz(BaseModel):
 
 @app.post("/api/voz")
 async def generar_voz(solicitud: SolicitudVoz) -> Response:
+    # La voz neural envía el texto a un servicio externo: con datos reales solo se usa si el
+    # equipo lo habilita (misma regla que la IA). Sin ella, el celular usa la voz del navegador.
+    if not estado.ia_permitida and os.getenv("COMPA_VOZ_CON_DATOS_REALES", "no").lower() != "si":
+        raise HTTPException(status_code=503, detail="Voz neural desactivada con datos reales.")
     audio = await sintetizar_voz(solicitud.texto)
     if audio is None:
         raise HTTPException(status_code=503, detail="Síntesis neural no disponible sin conexión.")

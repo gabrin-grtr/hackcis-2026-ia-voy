@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { EVIDENCIA, HITOS, SUPUESTOS, economia, estadoConductor, soles } from '../programa.js'
+import { EVIDENCIA, HITOS, PERFILES_FINANCIAMIENTO, SUPUESTOS, economia, estadoConductor, soles } from '../programa.js'
 
 function Control({ etiqueta, valor, texto, min, max, paso, onCambio }) {
   return (
@@ -22,22 +22,45 @@ export default function Puntualidad({ alertas }) {
   const enCamino = useMemo(() => {
     const est = alertas.map((a) => estadoConductor(a, s))
     return {
-      cerca: est.filter((x) => x.siguiente && x.faltan <= 2).length,
-      conRacha: est.filter((x) => x.racha >= 6).length,
+      enJuego: est.filter((x) => x.ciclo.enJuego).length,
+      bajarian: est.filter((x) => x.ciclo.enJuego && x.ciclo.siNoPaga.tipo === 'baja').length,
+      subirian: est.filter((x) => x.ciclo.enJuego && x.ciclo.siPaga.tipo === 'sube' && x.ciclo.siNoPaga.tipo !== 'sube').length,
     }
   }, [alertas, s])
 
   return (
     <section aria-labelledby="titulo-puntualidad" className="space-y-8">
       <div className="max-w-3xl">
-        <h2 id="titulo-puntualidad" className="font-display text-3xl font-bold leading-tight">Programa Dueño puntual</h2>
+        <h2 id="titulo-puntualidad" className="font-display text-3xl font-bold leading-tight">Lizzo+ con Compa</h2>
         <p className="mt-2 text-niebla">
-          El modelo avisa quién está en riesgo; este programa le da al conductor razones para pagar a tiempo.
-          Cada idea ya funcionó en financiamiento de motos o en créditos parecidos.
+          Millennium ya premia la puntualidad con Lizzo+ (niveles Go, Top y Vip). Compa no inventa otro programa:
+          hace que Lizzo+ evite atrasos en vez de solo premiarlos después.
         </p>
       </div>
 
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div id="lizzo-niveles" className="scroll-mt-24 overflow-hidden rounded-xl bg-white">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-gris-claro text-xs text-niebla">
+            <tr><th className="px-5 py-3 font-semibold">Lizzo+ hoy</th><th className="px-5 py-3 font-semibold text-marca">Con Compa</th></tr>
+          </thead>
+          <tbody className="divide-y divide-linea">
+            {[
+              ['El nivel se calcula al cerrar el ciclo, cuando ya se perdió.', 'Avisa antes qué cuota decide el nivel: "a tiempo te mantienes en Top; con atraso bajas a Go".'],
+              ['Beneficios de servicios: salud, asistencia vial, lavado, GNV.', 'Suma premios financieros: la tasa baja al subir a Top y a Vip, y mantenimiento gratis en Vip.'],
+              ['El nivel se congela solo por accidente.', 'Agrega comodines ganados con puntualidad para otros imprevistos.'],
+              ['El conductor activa beneficios por WhatsApp.', 'Ve todos los días su nivel, el mes en juego y lo que gana o pierde.'],
+              ['Premia lo que ya pasó.', 'Agrega metas de ahorro y el Puntaje Compa para el próximo financiamiento.'],
+            ].map(([hoy, compa]) => (
+              <tr key={hoy}><td className="px-5 py-3 align-top text-niebla">{hoy}</td><td className="px-5 py-3 align-top">{compa}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="border-t border-linea px-5 py-2.5 text-xs text-niebla">
+          Niveles y beneficios de Lizzo+ según <a href="https://lizzo.io/beneficios-lizzo/" target="_blank" rel="noreferrer" className="font-semibold text-marca hover:underline">lizzo.io/beneficios-lizzo</a>.
+        </p>
+      </div>
+
+      <ul id="lizzo-ideas" className="grid scroll-mt-24 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {EVIDENCIA.map((ev) => (
           <li key={ev.idea} className="flex flex-col rounded-xl bg-white p-5">
             <p className="font-display text-lg font-bold leading-snug">{ev.idea}</p>
@@ -50,12 +73,23 @@ export default function Puntualidad({ alertas }) {
         ))}
       </ul>
 
-      <div className="grid gap-6 rounded-2xl bg-white p-6 lg:grid-cols-[1fr_1.15fr] lg:p-8">
+      <div id="lizzo-calculadora" className="grid scroll-mt-24 gap-6 rounded-2xl bg-white p-6 lg:grid-cols-[1fr_1.15fr] lg:p-8">
         <div>
           <h3 className="font-display text-2xl font-bold">¿Le conviene a Millennium?</h3>
           <p className="mt-1 text-sm text-niebla">
             Los datos del reto no traen precio, tasa ni plazo. Ajusta estos supuestos con las cifras reales.
           </p>
+          <div className="mt-5 flex rounded-lg bg-fondo p-1" role="radiogroup" aria-label="Tipo de financiamiento">
+            {PERFILES_FINANCIAMIENTO.map((pf) => {
+              const activo = s.precio === pf.precio && s.tea === pf.tea && s.plazo === pf.plazo
+              return (
+                <button key={pf.id} role="radio" aria-checked={activo} onClick={() => setS((a) => ({ ...a, precio: pf.precio, tea: pf.tea, plazo: pf.plazo }))}
+                  className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${activo ? 'bg-white text-tinta shadow-sm' : 'text-niebla hover:text-tinta'}`}>
+                  {pf.nombre}
+                </button>
+              )
+            })}
+          </div>
           <div className="mt-6 space-y-5">
             <Control etiqueta="Monto financiado" valor={s.precio} texto={soles(s.precio)} min={4000} max={60000} paso={500} onCambio={cambiar('precio')} />
             <Control etiqueta="Tasa efectiva anual" valor={Math.round(s.tea * 100)} texto={`${Math.round(s.tea * 100)} %`} min={15} max={80} paso={1} onCambio={(v) => cambiar('tea')(v / 100)} />
@@ -63,8 +97,8 @@ export default function Puntualidad({ alertas }) {
             <Control etiqueta="Costo de gestionar un atraso" valor={s.costoAtraso} texto={soles(s.costoAtraso)} min={20} max={400} paso={10} onCambio={cambiar('costoAtraso')} />
           </div>
           <p className="mt-6 text-xs leading-relaxed text-niebla">
-            Hitos: {HITOS.map((h) => `${h.cuotas} cuotas seguidas, ${h.titulo.toLowerCase()}`).join('; ')}.
-            El mantenimiento gratis se valora en {soles(s.premioMantenimiento)}.
+            Hitos: {HITOS.map((h) => `${h.cuotas} cuotas puntuales, ${h.titulo.charAt(0).toLowerCase()}${h.titulo.slice(1)}`).join('; ')}.
+            El mantenimiento gratis se valora en {soles(s.premioMantenimiento)}. Los beneficios actuales de Lizzo+ no entran en el costo porque ya existen.
           </p>
         </div>
 
@@ -88,10 +122,10 @@ export default function Puntualidad({ alertas }) {
             Un premio que se siente motiva más que un punto de tasa.
           </div>
 
-          <div className="rounded-xl bg-marca-suave p-4 text-sm leading-relaxed text-tinta">
+          <div id="lizzo-juego" className="scroll-mt-24 rounded-xl bg-marca-suave p-4 text-sm leading-relaxed text-tinta">
             <b>Por qué no es un regalo:</b> el beneficio solo llega después de varias cuotas puntuales seguidas, y la rebaja se pierde si el conductor se atrasa sin avisar.
-            Esta semana, {enCamino.cerca} de los conductores en alerta están a 1 o 2 cuotas de su próximo premio y {enCamino.conRacha} ya llevan 6 o más cuotas puntuales:
-            son los primeros a quienes recordarles lo que pueden perder.
+            Esta semana, en {enCamino.enJuego} de los conductores en alerta la cuota decide su nivel Lizzo+: {enCamino.bajarian} bajarían si se atrasan
+            y {enCamino.subirian} solo suben si pagan a tiempo. Son los primeros a quienes recordarles lo que pueden perder.
           </div>
 
           <p className="text-xs text-niebla">

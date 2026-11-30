@@ -108,7 +108,7 @@ export default function ChatCompa({ abierto, onCerrar, enLinea, modo, iaBloquead
               placeholder="Por ejemplo: ¿por qué está en alerta UNI0084?"
               className="min-w-0 flex-1 rounded-full bg-fondo px-4 py-2 text-sm placeholder:text-niebla outline-none ring-1 ring-linea focus:ring-taxi"
             />
-            <button type="submit" className="rounded bg-marca px-4 text-sm font-bold text-white disabled:opacity-50" disabled={pensando}>
+            <button type="submit" className="rounded boton-marca px-4 text-sm font-bold text-white disabled:opacity-50" disabled={pensando}>
               Enviar
             </button>
           </form>

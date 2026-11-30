@@ -11,8 +11,6 @@ import os
 from collections import OrderedDict
 from typing import Final
 
-import edge_tts
-
 VOZ_EDGE_DEFECTO: Final[str] = "es-PE-CamilaNeural"
 VOZ_OPENAI_DEFECTO: Final[str] = "coral"
 MAX_CACHE: Final[int] = 128
@@ -56,6 +54,8 @@ def _sintetizar_openai(texto: str, voz: str) -> bytes:
 
 
 async def _sintetizar_edge(texto: str, voz: str) -> bytes:
+    import edge_tts  # opcional: si no está instalado, se usa la voz del navegador
+
     comunicador = edge_tts.Communicate(texto, voz, rate="+4%")
     buffer = bytearray()
     async for chunk in comunicador.stream():

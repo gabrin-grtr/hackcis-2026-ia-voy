@@ -64,7 +64,7 @@ export default function ControlSeguimiento({ caso, onCambiar }) {
             onClick={() => cambiar(destino)}
             className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${
               destino === 'cerrado' || destino === 'contactado' || destino === 'acuerdo'
-                ? 'bg-marca text-white'
+                ? 'boton-marca text-white'
                 : 'ring-1 ring-[#C9D1DC] hover:bg-fondo'
             }`}
           >
