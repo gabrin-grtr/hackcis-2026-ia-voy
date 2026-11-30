@@ -1,5 +1,7 @@
 # Guía para el agente del frontend: entregable oficial y hallazgos del Bloque 1
 
+> **Estado de la página de Resultados (`web/src/componentes/Resultados.jsx` y `web/src/hallazgos.js`):** queda **finalizada y cerrada** tras su revisión visual, estadística y de terminología oficial del Excel. **No modificar estos archivos en próximas iteraciones.**
+
 Este documento indica qué *endpoints* nuevos existen en la API (`src/api/servidor.py`) y qué debe construirse en `web/` sin eliminar ninguna vista actual ni el formato completo interno (`data/processed/bloque1_salidas_completas.*`).
 
 ---
@@ -74,7 +76,7 @@ El objetivo del rediseño es que un evaluador o directivo entienda el valor fina
 
 
 ### 3.4. Lenguaje y narrativa de cada módulo (Perspectiva del empresario)
-* **Tono natural, directo y libre de tecnicismos:** redactar siempre como un asesor de negocio hablando con la gerencia de Millennium. Evitar términos académicos o de ingeniería (*AUC*, *PR-AUC*, *splines*, *z-score*, *CatBoost*, *XGBoost*, *rolling-origin*) en textos visibles de la interfaz; traducirlos a conceptos cotidianos (*efectividad en el cupo*, *variación frente a su ritmo habitual*, *desgaste de batería*).
+* **Tono natural, directo y libre de tecnicismos:** redactar siempre como un asesor de negocio hablando con la gerencia de Millennium, **priorizando en todo momento los términos y definiciones oficiales de la hoja `Definiciones` del Excel** (*atraso de 7 o más días*, *primer atraso*, *fecha esperada*, *cuota completada*, *Fraccionada (acuerdo de pago)*, *Refinanciada*, *sin reportes GPS*). Evitar términos académicos o de ingeniería (*AUC*, *PR-AUC*, *splines*, *z-score*, *CatBoost*, *XGBoost*, *rolling-origin*) en textos visibles de la interfaz; traducirlos a conceptos cotidianos (*efectividad en el cupo*, *variación frente a su ritmo habitual*, *desgaste de batería*).
 * **Estructura obligatoria en cada herramienta o tarjeta de módulo (Problema → Solución con dato real → Impacto):**
   1. **Qué problema resuelve:** enunciar en una frase corta el dolor operativo real (por ejemplo, *«Llamar tarde a clientes que venían al día»* o *«Desperdiciar llamadas en falsas alarmas»*).
   2. **Cómo lo soluciona con métricas reales:** mostrar la regla o señal medida directamente en los datos de Millennium (por ejemplo, *«Priorizamos el 20 % semanal con 82.9 % de acierto real»* o *«Detectamos +35.3 % más caídas tempranas en clientes al día»*).

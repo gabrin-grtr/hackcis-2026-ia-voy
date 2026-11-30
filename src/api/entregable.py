@@ -51,7 +51,16 @@ def cargar_tabla_entregable(entrada_respaldo: pd.DataFrame | None = None) -> tup
     return pd.DataFrame(columns=["codigo_cliente", "fecha_corte", "probabilidad"]), "vacío"
 
 
-def resumen_entregable(df: pd.DataFrame, origen: str) -> dict[str, Any]:
+def _accion_sugerida(nivel: str) -> str:
+    return {
+        "Crítico": "Gestión prioritaria",
+        "Alto": "Acuerdo preventivo",
+        "Moderado": "Recordatorio amable",
+        "Bajo": "Monitoreo",
+    }.get(nivel, "Monitoreo")
+
+
+def resumen_entregable(df: pd.DataFrame, origen: str, contexto: pd.DataFrame | None = None) -> dict[str, Any]:
     """Genera el payload JSON para tabla y estadísticas del frontend."""
     if df.empty:
         return {
@@ -92,6 +101,15 @@ def resumen_entregable(df: pd.DataFrame, origen: str) -> dict[str, Any]:
 
     vista = df.copy()
     vista["nivel_riesgo"] = niveles
+    umbral_20 = float(np.quantile(probs, 0.80)) if total > 0 else 1.0
+    vista["en_cupo_20"] = np.where(probs >= umbral_20, "Top 20 %", "Seguimiento")
+
+    mapa_carril: dict[str, str] = {}
+    if contexto is not None and not contexto.empty and {"codigo_cliente", "carril_cliente"} <= set(contexto.columns):
+        sub_ctx = contexto[["codigo_cliente", "carril_cliente"]].dropna().drop_duplicates("codigo_cliente", keep="last")
+        mapa_carril = {str(r.codigo_cliente): str(r.carril_cliente).replace("Al dia", "Al día") for r in sub_ctx.itertuples()}
+    vista["situacion_previa"] = vista["codigo_cliente"].map(lambda c: mapa_carril.get(str(c), "—"))
+    vista["accion_sugerida"] = vista["nivel_riesgo"].map(_accion_sugerida)
     vista = vista.sort_values(["probabilidad", "codigo_cliente"], ascending=[False, True]).reset_index(drop=True)
 
     return {

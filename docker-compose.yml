@@ -1,0 +1,12 @@
+services:
+  compa:
+    build: .
+    container_name: compa-lizzo
+    ports:
+      - "8010:8010"
+    env_file:
+      - .env
+    volumes:
+      # Mantiene los datos reales fijos en el servidor sin incluirlos en la imagen ni en GitHub
+      - ./data:/app/data
+    restart: unless-stopped

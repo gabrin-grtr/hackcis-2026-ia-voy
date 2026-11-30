@@ -130,7 +130,23 @@ export async function obtenerEntregable() {
       const p = Math.round(Number(a.probabilidad_atraso) * 10000) / 10000
       if (!porCliente.has(a.codigo_cliente) || porCliente.get(a.codigo_cliente) < p) porCliente.set(a.codigo_cliente, p)
     })
-    const registros = [...porCliente].map(([codigo_cliente, probabilidad]) => ({ codigo_cliente, fecha_corte: fecha, probabilidad, nivel_riesgo: nivelEntregable(probabilidad) }))
+    const orden = [...porCliente].sort((a, b) => b[1] - a[1])
+    corte20 = Math.max(1, Math.ceil(orden.length * 0.2))
+    topSet = new Set(orden.slice(0, corte20).map(([c]) => c))
+    const acciones = { 'Crítico': 'Gestión prioritaria', Alto: 'Acuerdo preventivo', Moderado: 'Recordatorio amable', Bajo: 'Monitoreo' }
+    const carrilPorCli = new Map(d.alertas.map((a) => [a.codigo_cliente, a.carril_cliente || '—']))
+    const registros = [...porCliente].map(([codigo_cliente, probabilidad]) => {
+      const nivel = nivelEntregable(probabilidad)
+      return {
+        codigo_cliente,
+        fecha_corte: fecha,
+        probabilidad,
+        nivel_riesgo: nivel,
+        en_cupo_20: topSet.has(codigo_cliente) ? 'Top 20 %' : 'Seguimiento',
+        situacion_previa: carrilPorCli.get(codigo_cliente) || '—',
+        accion_sugerida: acciones[nivel] || 'Monitoreo',
+      }
+    })
     return { ...resumenLocal(registros, 'datos de demostración (sin API)'), enLinea: false }
   }
 }

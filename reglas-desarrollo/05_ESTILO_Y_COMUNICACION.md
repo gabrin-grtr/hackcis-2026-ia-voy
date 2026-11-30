@@ -21,3 +21,14 @@ Estas pautas aplican a todo el proyecto, incluyendo documentación, código, int
 | **Desarrollo e investigación** | Estilo técnico y preciso entre desarrolladores e investigadores, pero sin perder la claridad intuitiva. |
 | **Usuario taxista (conductor)** | Trato muy simple, sencillo, natural y amigable. |
 | **Administrador y discurso de negocio** | Vocabulario propio del sector financiero y del leasing en el panel operativo, la presentación y el *speech*, sin resultar rimbombante. |
+
+
+---
+
+## 3. Prioridad de terminología oficial del Excel
+
+* En toda la interfaz, reportes, reglas de negocio y discursos de presentación se deben priorizar siempre los **términos y definiciones oficiales** de la hoja `Definiciones` de `millennium-cuotas-y-pagos-1nov.xlsx` sobre sinónimos genéricos:
+  * **Atraso de 7 o más días** / **primer atraso** (antes que «mora» o «mora nueva»).
+  * **Fecha esperada (vigente)** y **fecha de corte** (`1 de noviembre de 2026`).
+  * **Cuota completada**, **cuota con pagos pero no completada**, **Fraccionada (acuerdo de pago)** y **Refinanciada** (que no debe tratarse como impaga).
+  * **Recorrido sin reportes GPS**: nunca interpretarlo como cero kilómetros ni batería dañada (voltaje `0` = equipo sin lectura).

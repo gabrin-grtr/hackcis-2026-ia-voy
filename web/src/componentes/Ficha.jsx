@@ -108,7 +108,7 @@ export default function Ficha({ alerta, aprobado, onAprobar, acuerdo, onVerCelul
 
         {medidas.length > 0 && (
           <div className="mt-6">
-            <h3 className="mb-2 text-sm font-semibold">Para que no caiga en mora</h3>
+            <h3 className="mb-2 text-sm font-semibold">Para evitar el atraso</h3>
             <ul className="space-y-2">
               {medidas.map((m) => (
                 <li key={m} className="flex gap-2.5 text-sm leading-snug">

@@ -21,6 +21,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src.agente_compa.agente import AgenteCompa
@@ -204,7 +205,7 @@ async def generar_voz(solicitud: SolicitudVoz) -> Response:
 @app.get("/api/entregable")
 def obtener_entregable() -> dict[str, Any]:
     df, origen = cargar_tabla_entregable(estado.entrada)
-    return resumen_entregable(df, origen)
+    return resumen_entregable(df, origen, estado.completa)
 
 
 @app.get("/api/entregable/csv")
@@ -221,3 +222,8 @@ def descargar_entregable_csv() -> Response:
 @app.get("/api/hallazgos")
 def obtener_hallazgos() -> dict[str, Any]:
     return hallazgos_y_mejoras_leasing()
+
+
+_DIST_WEB = Path(__file__).resolve().parents[2] / "web/dist"
+if _DIST_WEB.exists():
+    app.mount("/", StaticFiles(directory=_DIST_WEB, html=True), name="web")

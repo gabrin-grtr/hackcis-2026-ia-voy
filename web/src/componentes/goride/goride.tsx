@@ -2322,7 +2322,7 @@ const HeroCopy = ({ reduceMotion, start }: HeroCopyProps) => {
 
       {/* The first line rises from its mask; the yellow line keeps rolling through its phrases */}
       <h1 id='gr-title' className='gr-title font-gr-display mt-5 font-semibold'>
-        <span className='block overflow-hidden pb-[0.06em]'>
+        <span className='block overflow-hidden pb-[0.22em] -mb-[0.16em]'>
           <m.span
             initial={{ transform: 'translateY(105%)' }}
             animate={{ transform: ready ? 'translateY(0%)' : 'translateY(105%)' }}
@@ -2568,9 +2568,9 @@ const IntroSplash = () => {
           initial={{ opacity: 0, transform: 'scale(0.6) rotate(-12deg)' }}
           animate={{ opacity: 1, transform: 'scale(1) rotate(0deg)' }}
           transition={{ type: 'spring', stiffness: 240, damping: 16, delay: 0.1 }}
-          className='gr-splash-mark grid size-24 place-items-center rounded-[28px]'
+          className='gr-splash-mark grid size-36 place-items-center rounded-full'
  >
-          <GorideLogoMark className='size-[72px]' />
+          <GorideLogoMark className='size-[108px]' />
         </m.span>
         <m.span
           initial={{ opacity: 0, transform: 'translateY(14px)' }}
