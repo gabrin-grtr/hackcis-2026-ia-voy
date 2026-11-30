@@ -2,7 +2,7 @@
 
 Prioriza OpenAI TTS (`gpt-4o-mini-tts`) si hay `OPENAI_API_KEY` configurada y,
 por defecto sin claves externas, utiliza `edge-tts` con voz neural peruana
-(`es-PE-CamilaNeural`), manteniendo caché en memoria para respuestas instantáneas.
+(`es-PE-AlexNeural`), manteniendo caché en memoria para respuestas instantáneas.
 """
 
 from __future__ import annotations
@@ -11,8 +11,8 @@ import os
 from collections import OrderedDict
 from typing import Final
 
-VOZ_EDGE_DEFECTO: Final[str] = "es-PE-CamilaNeural"
-VOZ_OPENAI_DEFECTO: Final[str] = "coral"
+VOZ_EDGE_DEFECTO: Final[str] = "es-PE-AlexNeural"
+VOZ_OPENAI_DEFECTO: Final[str] = "onyx"
 MAX_CACHE: Final[int] = 128
 
 _CACHE: OrderedDict[tuple[str, str], bytes] = OrderedDict()
@@ -44,7 +44,7 @@ def _sintetizar_openai(texto: str, voz: str) -> bytes:
             "model": modelo,
             "voice": voz,
             "input": texto,
-            "instructions": "Habla en español latinoamericano cercano, cálido, amigable y natural, como una asesora de confianza.",
+            "instructions": "Habla en español peruano con voz masculina, amigable, cálida y natural. Utiliza un tono tranquilo y conversacional, como un asesor de confianza.",
             "response_format": "mp3",
         },
         timeout=15.0,
