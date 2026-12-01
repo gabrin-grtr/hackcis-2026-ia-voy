@@ -1,0 +1,83 @@
+{
+  "H1_fraccionamiento_preventivo_vs_reactivo": {
+    "total_cuotas_fraccionadas": 246,
+    "total_cuotas_refinanciadas": 24,
+    "frac_temprana_mora_siguiente": {
+      "mora": 1,
+      "n": 30,
+      "tasa_pct": 3.33
+    },
+    "frac_tardia_mora_siguiente": {
+      "mora": 47,
+      "n": 86,
+      "tasa_pct": 54.65
+    },
+    "refinanciada_mora_siguiente": {
+      "mora": 12,
+      "n": 23,
+      "tasa_pct": 52.17
+    },
+    "mora_sin_fraccionar_siguiente": {
+      "mora": 400,
+      "n": 504,
+      "tasa_pct": 79.37
+    },
+    "fisher_p_temprana_vs_tardia": 1.9395546654285475e-07,
+    "fisher_p_temprana_vs_mora_sin_frac": 5.995708313091748e-18
+  },
+  "H2_esfuerzo_vispera": {
+    "n_cuotas_evaluadas": 1948,
+    "con_caida_temprana_25pct": 350,
+    "pct_que_recupera_en_vispera": 44.57,
+    "mora_si_estable": 11.26,
+    "mora_si_caida_temprana": 17.43,
+    "mora_si_recupera_vispera": 12.82,
+    "mora_si_no_recupera_vispera": 21.13,
+    "fisher_p_caida_vs_estable": 0.002235051854178184,
+    "fisher_p_recupera_vs_no": 0.04738846818889877
+  },
+  "H3_causa_raiz_tecnica_vs_comercial": {
+    "n_sanos_evaluados": 2040,
+    "n_moras_sanos": 246,
+    "moras_con_anomalia_tecnica_pct": 24.39,
+    "cumplidos_con_anomalia_tecnica_pct": 19.45,
+    "moras_solo_desaceleracion_comercial_pct": 12.6,
+    "moras_sin_senal_previa_gps_pct": 63.01,
+    "fisher_p_tecnica": 0.07459706677261779
+  },
+  "H4_cascada_cohorte_nov2_15": {
+    "n_clientes_sanos": 351,
+    "n_cuotas_totales": 702,
+    "cuotas_prepagadas_prob_0": 12,
+    "umbral_top_20_prob": 0.4217,
+    "n_alertas_top_20": 141,
+    "clientes_caida_25pct_nov2_8": 65,
+    "delta_prob_medio_con_caida": 0.0356,
+    "delta_prob_medio_estables": 0.0076,
+    "p_c2_media_con_caida": 0.2452,
+    "p_c2_media_estables": 0.2367,
+    "mannwhitney_p_salto_c2": 0.0003382942706658593
+  },
+  "H5_autoregularizacion_tramos_atraso": {
+    "puntual_0d": {
+      "n_cuotas": 1767,
+      "pct_total": 44.41,
+      "mora_cuota_siguiente_pct": 3.9
+    },
+    "friccion_1_3d": {
+      "n_cuotas": 890,
+      "pct_total": 22.37,
+      "mora_cuota_siguiente_pct": 7.26
+    },
+    "alerta_4_6d": {
+      "n_cuotas": 481,
+      "pct_total": 12.09,
+      "mora_cuota_siguiente_pct": 29.08
+    },
+    "mora_7d_mas": {
+      "n_cuotas": 606,
+      "pct_total": 15.23,
+      "mora_cuota_siguiente_pct": 75.14
+    }
+  }
+}

@@ -25,13 +25,18 @@ START_DATE = "2026-09-01"
 END_DATE = "2026-11-01"
 
 
-def _procesar_unidad_segmentos(unit_dir: Path) -> pd.DataFrame:
+def _procesar_unidad_segmentos(
+    unit_dir: Path,
+    end_date: str = END_DATE,
+    start_date: str = START_DATE,
+    file_glob: str = "*.json.gz",
+) -> pd.DataFrame:
     code = unit_dir.name
-    idx = pd.date_range(START_DATE, END_DATE, freq="D").strftime("%Y-%m-%d")
+    idx = pd.date_range(start_date, end_date, freq="D").strftime("%Y-%m-%d")
     seen_seg: set[tuple] = set()
     por_dia: dict[str, dict] = {}
 
-    for gz_path in sorted(unit_dir.glob("*.json.gz")):
+    for gz_path in sorted(unit_dir.glob(file_glob)):
         with gzip.open(gz_path, "rt", encoding="utf-8") as f:
             d = json.load(f)
 
@@ -59,7 +64,7 @@ def _procesar_unidad_segmentos(unit_dir: Path) -> pd.DataFrame:
             except (ValueError, IndexError):
                 continue
 
-            if dia_str < START_DATE or dia_str > END_DATE:
+            if dia_str < start_date or dia_str > end_date:
                 continue
 
             dur_min = max(0.0, (int(t_fin) - int(t_ini)) / 60.0)
@@ -117,19 +122,19 @@ def _procesar_unidad_segmentos(unit_dir: Path) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def main() -> None:
+def main(end_date: str = END_DATE, out_path: Path = OUT_MICRO_PATH) -> None:
     unit_dirs = sorted([d for d in GPS_RAW_DIR.iterdir() if d.is_dir()])
     workers = min(8, os.cpu_count() or 4)
     frames = []
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        futs = [pool.submit(_procesar_unidad_segmentos, d) for d in unit_dirs]
+        futs = [pool.submit(_procesar_unidad_segmentos, d, end_date) for d in unit_dirs]
         for fut in tqdm(as_completed(futs), total=len(futs), desc=f"Micro-dinámica ({workers} proc)"):
             frames.append(fut.result())
 
     df_all = pd.concat(frames, ignore_index=True).sort_values(["codigo_unidad", "dia"]).reset_index(drop=True)
-    OUT_MICRO_PATH.parent.mkdir(parents=True, exist_ok=True)
-    df_all.to_parquet(OUT_MICRO_PATH, index=False)
-    print(f"Guardado {OUT_MICRO_PATH}: {df_all.shape}")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    df_all.to_parquet(out_path, index=False)
+    print(f"Guardado {out_path}: {df_all.shape}")
 
 
 if __name__ == "__main__":

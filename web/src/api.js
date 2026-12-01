@@ -45,17 +45,56 @@ export async function preguntarACompa(texto) {
   })
 }
 
+function simularLocal(datos, { cupo, critico, bateriaDias }) {
+  const clave = String(Math.round(cupo * 100))
+  const base = datos.simulaciones_cupo?.[clave] ?? datos.resumen
+  const gest = { ...(base.por_gestion || {}) }
+  const llaves = Object.keys(gest)
+  const total = Math.max(1, base.alertas_en_cupo || llaves.reduce((a, k) => a + gest[k], 0))
+
+  // Ajustar distribución por tramo crítico (referencia 10 %)
+  const kCrit = llaves.find((k) => /escalar|cobranza firme|priorit|cr[ií]tic|llamada/i.test(k))
+  const kPrev = llaves.find((k) => /apoyo preventivo|recordatorio|prevent|acuerdo/i.test(k) && k !== kCrit)
+  if (kCrit && kPrev) {
+    const critEfectivo = Math.min(critico, cupo)
+    const deltaCrit = Math.round(((critEfectivo - Math.min(0.1, cupo)) / Math.max(0.05, cupo)) * total * 0.45)
+    const mov = Math.max(-gest[kCrit], Math.min(gest[kPrev], deltaCrit))
+    gest[kCrit] += mov
+    gest[kPrev] -= mov
+  }
+
+  // Ajustar distribución por días de batería baja (referencia 2 días)
+  const kTec = llaves.find((k) => /taller|siniestro|t[eé]cnic|bater[ií]a|soporte|revisi[oó]n/i.test(k))
+  const kDestino = kPrev || llaves.find((k) => k !== kTec)
+  if (kTec && kDestino && kTec !== kDestino) {
+    const deltaBat = Math.round(((2 - bateriaDias) / 9) * total * 0.25)
+    const movBat = Math.max(-gest[kTec], Math.min(gest[kDestino], deltaBat))
+    gest[kTec] += movBat
+    gest[kDestino] -= movBat
+  }
+
+  return {
+    actual: datos.resumen,
+    simulado: { ...base, por_gestion: gest },
+    aplicado: false,
+  }
+}
+
 export async function simular({ cupo, critico, bateriaDias, aplicar = false }, enLinea) {
   if (enLinea) {
-    return pedir('/api/simular', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cupo, critico, bateria_dias: bateriaDias, aplicar }),
-    })
+    try {
+      return await pedir('/api/simular', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cupo, critico, bateria_dias: bateriaDias, aplicar }),
+      })
+    } catch {
+      const datos = await cargarDemo()
+      return simularLocal(datos, { cupo, critico, bateriaDias })
+    }
   }
   const datos = await cargarDemo()
-  const clave = String(Math.round(cupo * 100))
-  return { actual: datos.resumen, simulado: datos.simulaciones_cupo[clave] ?? datos.resumen, aplicado: false }
+  return simularLocal(datos, { cupo, critico, bateriaDias })
 }
 
 export async function obtenerPerfil(unidad, enLinea) {
@@ -123,35 +162,107 @@ export async function obtenerEntregable() {
     const datos = await pedir('/api/entregable')
     return { ...datos, enLinea: true }
   } catch {
-    const d = await cargarDemo()
-    const fecha = '2026-11-01'
-    const porCliente = new Map()
-    d.alertas.forEach((a) => {
-      const p = Math.round(Number(a.probabilidad_atraso) * 10000) / 10000
-      if (!porCliente.has(a.codigo_cliente) || porCliente.get(a.codigo_cliente) < p) porCliente.set(a.codigo_cliente, p)
-    })
-    const orden = [...porCliente].sort((a, b) => b[1] - a[1])
-    corte20 = Math.max(1, Math.ceil(orden.length * 0.2))
-    topSet = new Set(orden.slice(0, corte20).map(([c]) => c))
-    const acciones = { 'Crítico': 'Gestión prioritaria', Alto: 'Acuerdo preventivo', Moderado: 'Recordatorio amable', Bajo: 'Monitoreo' }
-    const carrilPorCli = new Map(d.alertas.map((a) => [a.codigo_cliente, a.carril_cliente || '—']))
-    const registros = [...porCliente].map(([codigo_cliente, probabilidad]) => {
-      const nivel = nivelEntregable(probabilidad)
-      return {
-        codigo_cliente,
-        fecha_corte: fecha,
-        probabilidad,
-        nivel_riesgo: nivel,
-        en_cupo_20: topSet.has(codigo_cliente) ? 'Top 20 %' : 'Seguimiento',
-        situacion_previa: carrilPorCli.get(codigo_cliente) || '—',
-        accion_sugerida: acciones[nivel] || 'Monitoreo',
-      }
-    })
-    return { ...resumenLocal(registros, 'datos de demostración (sin API)'), enLinea: false }
+    try {
+      const datos = await pedir('/entregable_1.json')
+      return { ...datos, enLinea: false }
+    } catch {
+      const d = await cargarDemo()
+      const fecha = '2026-11-01'
+      const porCliente = new Map()
+      d.alertas.forEach((a) => {
+        const p = Math.round(Number(a.probabilidad_atraso) * 10000) / 10000
+        if (!porCliente.has(a.codigo_cliente) || porCliente.get(a.codigo_cliente) < p) porCliente.set(a.codigo_cliente, p)
+      })
+      const orden = [...porCliente].sort((a, b) => b[1] - a[1])
+      const corte20 = Math.max(1, Math.ceil(orden.length * 0.2))
+      const topSet = new Set(orden.slice(0, corte20).map(([c]) => c))
+      const acciones = { 'Crítico': 'Gestión prioritaria', Alto: 'Acuerdo preventivo', Moderado: 'Recordatorio amable', Bajo: 'Monitoreo' }
+      const carrilPorCli = new Map(d.alertas.map((a) => [a.codigo_cliente, a.carril_cliente || '—']))
+      const registros = [...porCliente].map(([codigo_cliente, probabilidad]) => {
+        const nivel = nivelEntregable(probabilidad)
+        return {
+          codigo_cliente,
+          fecha_corte: fecha,
+          probabilidad,
+          nivel_riesgo: nivel,
+          en_cupo_20: topSet.has(codigo_cliente) ? 'Top 20 %' : 'Seguimiento',
+          situacion_previa: carrilPorCli.get(codigo_cliente) || '—',
+          accion_sugerida: acciones[nivel] || 'Monitoreo',
+        }
+      })
+      return { ...resumenLocal(registros, 'datos de demostración (sin API)'), enLinea: false }
+    }
   }
 }
 
 export function csvDesdeRegistros(registros) {
   const filas = [...registros].sort((a, b) => a.codigo_cliente.localeCompare(b.codigo_cliente))
-  return [COLUMNAS_ENTREGABLE.join(','), ...filas.map((r) => `${r.codigo_cliente},${r.fecha_corte},${r.probabilidad}`)].join('\n') + '\n'
+  return [
+    COLUMNAS_ENTREGABLE.join(','),
+    ...filas.map((r) => `${r.codigo_cliente},${r.fecha_corte},${Number(r.probabilidad).toFixed(4)}`),
+  ].join('\n') + '\n'
+}
+
+export async function obtenerEntregableCuotas() {
+  try {
+    const datos = await pedir('/api/entregable-cuotas')
+    return { ...datos, enLinea: true }
+  } catch {
+    try {
+      const datos = await pedir('/entregable_2.json')
+      return { ...datos, enLinea: false }
+    } catch {
+      return {
+        ventana: '2026-11-02 al 2026-11-15',
+        origen: 'respaldo no disponible',
+        columnas_csv: ['codigo_cliente', 'n_cuota', 'fecha_esperada', 'probabilidad'],
+        estadisticas: {
+          total_cuotas: 0,
+          clientes_unicos: 0,
+          probabilidad_media: 0,
+          probabilidad_mediana: 0,
+          probabilidad_p90: 0,
+          umbral_top20: 0,
+          prepagadas: 0,
+        },
+        registros: [],
+        enLinea: false,
+      }
+    }
+  }
+}
+
+export function csvDesdeRegistrosCuotas(registros) {
+  const cols = ['codigo_cliente', 'n_cuota', 'fecha_esperada', 'probabilidad']
+  const filas = [...registros].sort((a, b) => a.codigo_cliente.localeCompare(b.codigo_cliente) || Number(a.n_cuota) - Number(b.n_cuota))
+  return [
+    cols.join(','),
+    ...filas.map((r) => `${r.codigo_cliente},${r.n_cuota},${r.fecha_esperada},${Number(r.probabilidad).toFixed(4)}`),
+  ].join('\n') + '\n'
+}
+
+export async function obtenerPrevencionCuotas() {
+  try {
+    const datos = await pedir('/api/prevencion-cuotas')
+    return { ...datos, enLinea: true }
+  } catch {
+    try {
+      const datos = await pedir('/prevencion_cuotas.json')
+      return { ...datos, enLinea: false }
+    } catch {
+      return {
+        ventana: '2026-11-02 al 2026-11-15',
+        origen: 'respaldo no disponible',
+        estadisticas: {
+          total_cuotas: 0,
+          clientes_unicos: 0,
+          sin_llamada: 0,
+          porcentaje_sin_llamada: 0,
+          por_accion: [],
+        },
+        registros: [],
+        enLinea: false,
+      }
+    }
+  }
 }

@@ -6,7 +6,6 @@ import Radar from './componentes/Radar.jsx'
 import Cola from './componentes/Cola.jsx'
 import Ficha from './componentes/Ficha.jsx'
 import ChatCompa from './componentes/ChatCompa.jsx'
-import Simulador from './componentes/Simulador.jsx'
 import Mascota from './componentes/Mascota.jsx'
 import Prevencion from './componentes/Prevencion.jsx'
 import Puntualidad from './componentes/Puntualidad.jsx'
@@ -93,6 +92,7 @@ export default function App() {
   // Al cambiar de sección (también con atrás y adelante), la página vuelve arriba.
   useEffect(() => { if (enPanel) window.scrollTo({ top: 0 }) }, [vista, enPanel])
   const [acuerdos, setAcuerdos] = useState({})
+  const [guiaMvp, setGuiaMvp] = useState(null)
   const [seguimiento, setSeguimiento] = useState({})
   const [perfilDe, setPerfilDe] = useState(null)
 
@@ -114,7 +114,8 @@ export default function App() {
     if (texto) cambiarSeguimiento(clave, 'acuerdo', `Respuesta del conductor: ${texto}`)
   }
 
-  function irA(id, ancla) {
+  function irA(id, ancla, conservarGuia = false) {
+    if (!conservarGuia) setGuiaMvp(null)
     if (id !== vista || !enPanel) navegar(`#panel/${id}`)
     if (ancla) {
       // Se repite cuando la vista terminó de cargar sus datos, porque eso puede mover la página.
@@ -123,6 +124,11 @@ export default function App() {
       setTimeout(() => ir(false), 700)
     }
     else window.scrollTo({ top: 0 })
+  }
+
+  function abrirDesdeHallazgo(mvp) {
+    setGuiaMvp(mvp)
+    irA(mvp.vista, mvp.ancla, true)
   }
 
   function verEnCelular(clave) {
@@ -147,6 +153,13 @@ export default function App() {
 
   const alertas = useMemo(() => datos?.alertas ?? [], [datos])
   const alerta = alertas.find((a) => claveAlerta(a) === seleccion)
+  const alertaPorCliente = useMemo(() => {
+    const mapa = new Map()
+    alertas.forEach((a) => {
+      if (a.codigo_cliente && !mapa.has(a.codigo_cliente)) mapa.set(a.codigo_cliente, claveAlerta(a))
+    })
+    return mapa
+  }, [alertas])
 
   const cifras = useMemo(() => {
     const alDiaEnRiesgo = alertas.filter((a) => String(a.carril_cliente).toLowerCase().startsWith('al d')).length
@@ -246,8 +259,27 @@ export default function App() {
         onSalir={() => { guardarSesion(null); setUsuario(null); irAPortada() }}
       />
       <input ref={entradaArchivo} type="file" accept=".csv,.parquet" className="hidden" onChange={alSubir} />
-      <div className="mx-auto max-w-7xl px-4 pt-8 pb-32 sm:px-6 lg:px-8">
-        {error && <p role="alert" className="mb-4 rounded-lg bg-coral/10 px-4 py-3 text-sm text-coral">{error}</p>}
+      <div className={vista === 'resultados' || vista === 'prevencion' ? 'w-full pt-4 pb-24' : 'mx-auto max-w-7xl px-4 pt-8 pb-32 sm:px-6 lg:px-8'}>
+        {error && <p role="alert" className={vista === 'resultados' || vista === 'prevencion' ? 'mx-auto mb-4 max-w-7xl rounded-lg bg-coral/10 px-4 py-3 text-sm text-coral sm:px-6 lg:px-8' : 'mb-4 rounded-lg bg-coral/10 px-4 py-3 text-sm text-coral'}>{error}</p>}
+        {guiaMvp && vista === guiaMvp.vista && (
+          <aside className={`${vista === 'resultados' || vista === 'prevencion' ? 'mx-auto max-w-7xl ' : ''}mb-6 flex items-start justify-between gap-4 rounded-2xl border border-[#2F5BD3]/25 bg-[#F4F7FF] px-5 py-3.5 text-sm shadow-sm`}>
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-marca text-xs font-bold text-white">?</span>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-[#2F5BD3]">Cómo encontrarlo en esta vista</p>
+                <p className="mt-0.5 font-medium text-tinta">{guiaMvp.guia}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGuiaMvp(null)}
+              aria-label="Cerrar ayuda visual"
+              className="shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-xs font-bold text-niebla transition-colors hover:bg-tinta/10 hover:text-tinta"
+            >
+              ×
+            </button>
+          </aside>
+        )}
 
         <motion.main key={vista} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18, ease: 'easeOut' }}>
         {vista === 'radar' && (
@@ -354,7 +386,7 @@ export default function App() {
 
         {vista === 'lizzo' && <Puntualidad alertas={alertas} />}
 
-        {vista === 'resultados' && <Resultados />}
+        {vista === 'resultados' && <Resultados onProbarEnMvp={abrirDesdeHallazgo} />}
 
         {vista === 'celular' && (
           <CelularConductor alertas={alertas} acuerdos={acuerdos} onAcuerdo={registrarAcuerdo} seleccionInicial={seleccion} onCambiarCaso={setSeleccion} />
@@ -362,32 +394,23 @@ export default function App() {
 
         {vista === 'prevencion' && (
           <>
-        <section className="banda flex flex-col gap-6 rounded-3xl px-6 py-9 text-white sm:flex-row sm:items-center sm:px-12">
-          <span className="grid size-24 shrink-0 place-items-center rounded-full bg-white/10"><Mascota estado="confiado" tamano={80} /></span>
-          <div>
-            <h1 className="font-display text-3xl font-semibold leading-tight sm:text-4xl">Prevenir sale más barato que cobrar</h1>
-            <p className="mt-2 max-w-2xl text-white/85">
-              {cifras.alDiaEnRiesgo} de los conductores en alerta venían pagando a tiempo. Compa propone una medida para cada uno antes de que lleguen a la mora.
-            </p>
-            <InteractiveHoverButton onClick={() => document.getElementById('titulo-prevencion')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="mt-5 w-auto border-transparent px-7 py-3 text-sm font-bold">
-              Ver las medidas preventivas
-            </InteractiveHoverButton>
-          </div>
-        </section>
-
-        <div className="py-12">
-          <Prevencion porMedida={datos.resumen.por_medida} catalogo={datos.prevencion} total={total} />
-        </div>
-
-        <div className="py-8">
-          <Simulador enLinea={datos.enLinea} cupoVigente={datos.cupo} onAplicado={recargar} />
-        </div>
-
+            <Prevencion
+              onAbrirCaso={(codigoCliente) => {
+                const clave = alertaPorCliente.get(codigoCliente)
+                if (clave) abrirCaso(clave)
+                else irA('casos')
+              }}
+              onVerCelular={(codigoCliente) => {
+                const clave = alertaPorCliente.get(codigoCliente)
+                if (clave) verEnCelular(clave)
+                else irA('celular')
+              }}
+            />
           </>
         )}
         </motion.main>
 
-        <footer className="mt-10 grid gap-8 rounded-3xl border border-white/70 bg-white/85 px-6 backdrop-blur-md py-10 text-sm sm:grid-cols-3 lg:px-12">
+        <footer className={`${vista === 'resultados' || vista === 'prevencion' ? 'mx-auto max-w-7xl px-6 sm:px-8' : 'px-6'} mt-10 grid gap-8 rounded-3xl border border-white/70 bg-white/85 backdrop-blur-md py-10 text-sm sm:grid-cols-3 lg:px-12`}>
           <div>
             <p className="font-display text-lg font-semibold">Compa</p>
             <p className="mt-2 leading-relaxed text-niebla">El aliado inteligente de Lizzo para nuestros taxistas y asesores. Une IA y telemetría vehicular para acompañar cada jornada.</p>

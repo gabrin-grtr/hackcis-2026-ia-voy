@@ -107,11 +107,6 @@ Los clientes que nunca fallaron casi no entran al cupo, porque lo llenan quienes
 * **Irregularidad en el día de pago:** la señal preventiva más fuerte. Respalda la medida de día fijo de pago.
 * **Voltaje en 0:** no es una batería mala sino un equipo sin lecturas; se trata como alerta técnica.
 * **Firma de evasión de señal y variabilidad del kilometraje:** no mostraron relación con el atraso y quedaron desactivadas en `reglas_cobranza.json`.
-
-## Límites
-
-* Son cinco semanas de un solo periodo; las cifras deben confirmarse con más semanas y con el piloto propuesto.
-* El efecto de las acciones de cobranza no se puede medir con datos históricos: requiere el piloto con grupo de comparación.
 """
     SALIDA.write_text(texto, encoding="utf-8")
     print(texto)

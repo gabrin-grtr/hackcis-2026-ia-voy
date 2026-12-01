@@ -95,3 +95,22 @@ def test_hallazgos_y_mejoras_leasing():
     assert datos["muestra_analizada"]["contratos"] == 498
     assert len(datos["hallazgos_estadisticos"]) == 6
     assert len(datos["cambios_estrategicos_operacion"]) >= 3
+
+
+def test_prevencion_cuotas_json(tmp_path, monkeypatch):
+    csv_prev = tmp_path / "prevencion.csv"
+    csv_prev.write_text(
+        "codigo_cliente,n_cuota,fecha_esperada,probabilidad,dias_atraso_esperados,prob_quiebre_4d,prob_autoregularizacion_3d,accion_recomendada\n"
+        "CLI001,10,2026-11-04,0.03,1.5,0.02,0.97,Auto-regularización: sin llamada\n"
+        "CLI002,12,2026-11-05,0.62,4.4,0.50,0.21,Alerta prioritaria: fraccionamiento temprano / llamada\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("PREVENCION_CUOTAS_RUTA", str(csv_prev))
+
+    datos = cliente.get("/api/prevencion-cuotas").json()
+    assert datos["estadisticas"]["total_cuotas"] == 2
+    assert datos["estadisticas"]["clientes_unicos"] == 2
+    assert datos["estadisticas"]["sin_llamada"] == 1
+    assert datos["estadisticas"]["porcentaje_sin_llamada"] == 50.0
+    assert len(datos["estadisticas"]["por_accion"]) == 2
+    assert datos["registros"][0]["codigo_cliente"] == "CLI002"

@@ -14,6 +14,8 @@ import numpy as np
 import pandas as pd
 
 RUTA_DEFECTO = Path("data/processed/entregable_millennium_2026-11-01.csv")
+RUTA_CUOTAS_DEFECTO = Path("data/processed/predicciones_cuota.csv")
+RUTA_PREVENCION_CUOTAS_DEFECTO = Path("data/processed/predicciones_cuota_multiobjetivo.csv")
 FECHA_CORTE_DEFECTO = "2026-11-01"
 
 
@@ -134,6 +136,154 @@ def csv_entregable(df: pd.DataFrame) -> str:
     """Serializa el CSV oficial con exactamente las 3 columnas de la plantilla."""
     cols = ["codigo_cliente", "fecha_corte", "probabilidad"]
     return df[cols].sort_values("codigo_cliente").to_csv(index=False)
+
+
+def cargar_tabla_entregable_cuotas() -> tuple[pd.DataFrame, str]:
+    """Carga el Entregable 2 oficial por cuota (`predicciones_cuota.csv`)."""
+    ruta = Path(os.getenv("ENTREGABLE_CUOTAS_RUTA", str(RUTA_CUOTAS_DEFECTO)))
+    cols = ["codigo_cliente", "n_cuota", "fecha_esperada", "probabilidad"]
+    if ruta.exists():
+        df = pd.read_csv(ruta, usecols=cols)
+        df["codigo_cliente"] = df["codigo_cliente"].astype(str)
+        df["n_cuota"] = pd.to_numeric(df["n_cuota"], errors="coerce").fillna(0).astype(int)
+        df["fecha_esperada"] = df["fecha_esperada"].astype(str)
+        df["probabilidad"] = pd.to_numeric(df["probabilidad"], errors="coerce").fillna(0.0).clip(0.0, 1.0).round(4)
+        return df.sort_values(["codigo_cliente", "n_cuota"]).reset_index(drop=True), ruta.name
+    return pd.DataFrame(columns=cols), "vacío"
+
+
+def resumen_entregable_cuotas(df: pd.DataFrame, origen: str) -> dict[str, Any]:
+    """Genera el payload JSON para la vista compacta del Entregable 2."""
+    cols_csv = ["codigo_cliente", "n_cuota", "fecha_esperada", "probabilidad"]
+    if df.empty:
+        return {
+            "ventana": "2026-11-02 al 2026-11-15",
+            "origen": origen,
+            "columnas_csv": cols_csv,
+            "estadisticas": {
+                "total_cuotas": 0,
+                "clientes_unicos": 0,
+                "probabilidad_media": 0.0,
+                "probabilidad_mediana": 0.0,
+                "probabilidad_p90": 0.0,
+                "umbral_top20": 0.0,
+                "prepagadas": 0,
+            },
+            "registros": [],
+        }
+
+    probs = df["probabilidad"].to_numpy(float)
+    umbral_20 = float(np.quantile(probs, 0.80))
+    vista = df.copy()
+    vista["nivel_riesgo"] = vista["probabilidad"].map(_nivel)
+    vista["en_cupo_20"] = np.where(probs >= umbral_20, "Top 20 %", "Seguimiento")
+    vista = vista.sort_values(["probabilidad", "codigo_cliente", "n_cuota"], ascending=[False, True, True]).reset_index(
+        drop=True
+    )
+
+    return {
+        "ventana": "2026-11-02 al 2026-11-15",
+        "origen": origen,
+        "columnas_csv": cols_csv,
+        "estadisticas": {
+            "total_cuotas": int(len(df)),
+            "clientes_unicos": int(df["codigo_cliente"].nunique()),
+            "probabilidad_media": round(float(np.mean(probs)), 4),
+            "probabilidad_mediana": round(float(np.median(probs)), 4),
+            "probabilidad_p90": round(float(np.percentile(probs, 90)), 4),
+            "umbral_top20": round(umbral_20, 4),
+            "prepagadas": int((probs == 0.0).sum()),
+        },
+        "registros": vista.to_dict("records"),
+    }
+
+
+def csv_entregable_cuotas(df: pd.DataFrame) -> str:
+    """Serializa el CSV oficial del Entregable 2 con sus 4 columnas exactas."""
+    cols = ["codigo_cliente", "n_cuota", "fecha_esperada", "probabilidad"]
+    return df[cols].sort_values(["codigo_cliente", "n_cuota"]).to_csv(index=False)
+
+
+_ORDEN_ACCIONES_PREVENCION = [
+    "Auto-regularización: sin llamada",
+    "Alerta prioritaria: fraccionamiento temprano / llamada",
+    "Preventiva: recordatorio día 4 / seguimiento",
+    "Monitoreo pasivo GPS",
+    "Prepagada al corte",
+]
+
+
+def cargar_tabla_prevencion_cuotas() -> tuple[pd.DataFrame, str]:
+    """Carga las predicciones multiobjetivo por cuota para prevención temprana."""
+    ruta = Path(os.getenv("PREVENCION_CUOTAS_RUTA", str(RUTA_PREVENCION_CUOTAS_DEFECTO)))
+    cols = [
+        "codigo_cliente",
+        "n_cuota",
+        "fecha_esperada",
+        "probabilidad",
+        "dias_atraso_esperados",
+        "prob_quiebre_4d",
+        "prob_autoregularizacion_3d",
+        "accion_recomendada",
+    ]
+    if ruta.exists():
+        df = pd.read_csv(ruta, usecols=cols)
+        df["codigo_cliente"] = df["codigo_cliente"].astype(str)
+        df["n_cuota"] = pd.to_numeric(df["n_cuota"], errors="coerce").fillna(0).astype(int)
+        df["fecha_esperada"] = df["fecha_esperada"].astype(str)
+        for col in ("probabilidad", "prob_quiebre_4d", "prob_autoregularizacion_3d"):
+            df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0.0).clip(0.0, 1.0).round(4)
+        df["dias_atraso_esperados"] = pd.to_numeric(df["dias_atraso_esperados"], errors="coerce").fillna(0.0).round(2)
+        df["accion_recomendada"] = df["accion_recomendada"].fillna("Monitoreo pasivo GPS").astype(str)
+        return df.sort_values(["codigo_cliente", "n_cuota"]).reset_index(drop=True), ruta.name
+    return pd.DataFrame(columns=cols), "vacío"
+
+
+def resumen_prevencion_cuotas(df: pd.DataFrame, origen: str) -> dict[str, Any]:
+    """Genera el payload JSON de prevención multiobjetivo para las 702 cuotas al día."""
+    if df.empty:
+        return {
+            "ventana": "2026-11-02 al 2026-11-15",
+            "origen": origen,
+            "estadisticas": {
+                "total_cuotas": 0,
+                "clientes_unicos": 0,
+                "sin_llamada": 0,
+                "porcentaje_sin_llamada": 0.0,
+                "por_accion": [],
+            },
+            "registros": [],
+        }
+
+    total = len(df)
+    conteos = df["accion_recomendada"].value_counts()
+    acciones_presentes = [a for a in _ORDEN_ACCIONES_PREVENCION if a in conteos.index]
+    extras = [a for a in conteos.index if a not in _ORDEN_ACCIONES_PREVENCION]
+    por_accion = [
+        {
+            "accion": accion,
+            "cantidad": int(conteos[accion]),
+            "porcentaje": round(float(conteos[accion]) / total * 100.0, 1),
+        }
+        for accion in [*acciones_presentes, *extras]
+    ]
+    sin_llamada = int(conteos.get("Auto-regularización: sin llamada", 0))
+    vista = df.sort_values(["probabilidad", "codigo_cliente", "n_cuota"], ascending=[False, True, True]).reset_index(
+        drop=True
+    )
+
+    return {
+        "ventana": "2026-11-02 al 2026-11-15",
+        "origen": origen,
+        "estadisticas": {
+            "total_cuotas": int(total),
+            "clientes_unicos": int(df["codigo_cliente"].nunique()),
+            "sin_llamada": sin_llamada,
+            "porcentaje_sin_llamada": round(sin_llamada / total * 100.0, 1),
+            "por_accion": por_accion,
+        },
+        "registros": vista.to_dict("records"),
+    }
 
 
 

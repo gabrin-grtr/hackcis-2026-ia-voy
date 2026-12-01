@@ -25,7 +25,17 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src.agente_compa.agente import AgenteCompa
-from src.api.entregable import cargar_tabla_entregable, csv_entregable, hallazgos_y_mejoras_leasing, resumen_entregable
+from src.api.entregable import (
+    cargar_tabla_entregable,
+    cargar_tabla_entregable_cuotas,
+    cargar_tabla_prevencion_cuotas,
+    csv_entregable,
+    csv_entregable_cuotas,
+    hallazgos_y_mejoras_leasing,
+    resumen_entregable,
+    resumen_entregable_cuotas,
+    resumen_prevencion_cuotas,
+)
 from src.api.perfil import FuenteGps, FuenteGpsDemo, construir_perfil
 from src.api.seguimiento import ESTADOS, Seguimiento
 from src.api.voz import sintetizar_voz
@@ -217,6 +227,28 @@ def descargar_entregable_csv() -> Response:
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="entregable_millennium_{fecha}.csv"'},
     )
+
+
+@app.get("/api/entregable-cuotas")
+def obtener_entregable_cuotas() -> dict[str, Any]:
+    df, origen = cargar_tabla_entregable_cuotas()
+    return resumen_entregable_cuotas(df, origen)
+
+
+@app.get("/api/entregable-cuotas/csv")
+def descargar_entregable_cuotas_csv() -> Response:
+    df, _ = cargar_tabla_entregable_cuotas()
+    return Response(
+        content=csv_entregable_cuotas(df),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="predicciones_cuota.csv"'},
+    )
+
+
+@app.get("/api/prevencion-cuotas")
+def obtener_prevencion_cuotas() -> dict[str, Any]:
+    df, origen = cargar_tabla_prevencion_cuotas()
+    return resumen_prevencion_cuotas(df, origen)
 
 
 @app.get("/api/hallazgos")
