@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { obtenerCartera, obtenerPrevencionCuotas, registrarSeguimiento, subirArchivo } from './api.js'
-import { claveAlerta } from './componentes/comunes.jsx'
+import { FocoTutorial, claveAlerta } from './componentes/comunes.jsx'
 import { CABECERA_RADAR, TEXTOS_RADAR, claveCuota, semanaDeCuota } from './radar.js'
-import { CABECERA_CASOS, construirAlertaDesdeCuotas, resumirDosCuotas } from './casos.js'
+import { CABECERA_CASOS, construirAlertaDesdeCuotas, evaluarEtapaCaso, resumirDosCuotas } from './casos.js'
 import Radar from './componentes/Radar.jsx'
 import Cola from './componentes/Cola.jsx'
 import Ficha from './componentes/Ficha.jsx'
@@ -98,8 +98,37 @@ export default function App() {
     else if (enPanel && !SECCIONES.includes(ancla.slice(7))) navegar('#panel/radar', { reemplazar: true })
   }, [usuario, ancla]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Al cambiar de sección (también con atrás y adelante), la página vuelve arriba.
-  useEffect(() => { if (enPanel) window.scrollTo({ top: 0 }) }, [vista, enPanel])
+  const anclaPendienteRef = useRef(null)
+
+  const desplazarAAncla = useCallback((ancla) => {
+    if (!ancla) return
+    let intentos = 0
+    const intentar = () => {
+      const el = document.getElementById(ancla)
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        anclaPendienteRef.current = null
+        return
+      }
+      if (intentos < 20) {
+        intentos += 1
+        setTimeout(intentar, 60)
+      } else {
+        anclaPendienteRef.current = null
+      }
+    }
+    setTimeout(intentar, 40)
+  }, [])
+
+  // Al cambiar de sección (también con atrás y adelante), la página vuelve arriba salvo cuando vamos a un ancla.
+  useEffect(() => {
+    if (!enPanel) return
+    if (anclaPendienteRef.current) {
+      desplazarAAncla(anclaPendienteRef.current)
+      return
+    }
+    window.scrollTo({ top: 0 })
+  }, [vista, enPanel, desplazarAAncla])
   const [acuerdos, setAcuerdos] = useState({})
   const [guiaMvp, setGuiaMvp] = useState(null)
   const [seguimiento, setSeguimiento] = useState({})
@@ -125,17 +154,88 @@ export default function App() {
 
   function irA(id, ancla, conservarGuia = false) {
     if (!conservarGuia) setGuiaMvp(null)
-    if (id !== vista || !enPanel) navegar(`#panel/${id}`)
-    if (ancla) {
-      // Se repite cuando la vista terminó de cargar sus datos, porque eso puede mover la página.
-      const ir = (suave) => document.getElementById(ancla)?.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' })
-      setTimeout(() => ir(true), 60)
-      setTimeout(() => ir(false), 700)
+    anclaPendienteRef.current = ancla || null
+    const cambiaVista = id !== vista || !enPanel
+    if (cambiaVista) {
+      navegar(`#panel/${id}`)
+    } else if (ancla) {
+      desplazarAAncla(ancla)
+    } else {
+      window.scrollTo({ top: 0 })
     }
-    else window.scrollTo({ top: 0 })
+  }
+
+  function seleccionarCasoRepresentativo(mvp) {
+    const criterio = mvp?.criterio || ''
+    const etapaDeAlerta = (a) => evaluarEtapaCaso(a, cuotasPorCliente.get(a.codigo_cliente) ?? []).id
+
+    if (criterio === 'dos_cuotas') {
+      const enAlertas = alertas.find((a) => (cuotasPorCliente.get(a.codigo_cliente)?.length ?? 0) >= 2)
+      if (enAlertas) return { tipo: 'alerta', valor: enAlertas }
+      for (const [cod, lista] of cuotasPorCliente.entries()) {
+        if (lista.length >= 2) return { tipo: 'prevencion', valor: cod }
+      }
+    }
+
+    if (criterio === 'dia_4') {
+      const enAlertas = alertas.find((a) => etapaDeAlerta(a) === 'meta_dia_4')
+      if (enAlertas) return { tipo: 'alerta', valor: enAlertas }
+      for (const [cod, lista] of cuotasPorCliente.entries()) {
+        if (lista.some((r) => String(r.accion_recomendada || '').startsWith('Preventiva'))) {
+          return { tipo: 'prevencion', valor: cod }
+        }
+      }
+    }
+
+    if (criterio === 'fraccionamiento') {
+      const enAlertas = alertas.find((a) => etapaDeAlerta(a) === 'fraccionamiento')
+      if (enAlertas) return { tipo: 'alerta', valor: enAlertas }
+      for (const [cod, lista] of cuotasPorCliente.entries()) {
+        if (lista.some((r) => String(r.accion_recomendada || '').startsWith('Alerta prioritaria'))) {
+          return { tipo: 'prevencion', valor: cod }
+        }
+      }
+    }
+
+    if (!alertas.length) return null
+
+    let elegido = null
+    if (criterio === 'taller') {
+      elegido = alertas.find((a) => etapaDeAlerta(a) === 'soporte_tecnico')
+    } else if (criterio === 'primer_abono') {
+      elegido =
+        alertas.find(
+          (a) =>
+            a.estado_gestion === 'COBRANZA_ACTIVA_PRIORITARIA' &&
+            String(a.carril_cliente || '').toLowerCase().includes('mora'),
+        ) ?? alertas.find((a) => a.estado_gestion === 'COBRANZA_ACTIVA_PRIORITARIA')
+    } else if (criterio === 'vispera') {
+      elegido =
+        alertas.find(
+          (a) => a.mensaje_conductor && String(a.carril_cliente || '').toLowerCase().startsWith('al d'),
+        ) ?? alertas.find((a) => a.mensaje_conductor)
+    } else {
+      elegido =
+        alertas.find((a) => a.mensaje_conductor && a.estado_gestion === 'APOYO_PREVENTIVO') ??
+        alertas.find((a) => a.mensaje_conductor)
+    }
+    return { tipo: 'alerta', valor: elegido ?? alertas[0] }
   }
 
   function abrirDesdeHallazgo(mvp) {
+    if (mvp?.vista === 'casos' || mvp?.vista === 'celular') {
+      const res = seleccionarCasoRepresentativo(mvp)
+      if (res?.tipo === 'prevencion') {
+        setFiltro('todos')
+        setBusquedaClienteCasos('')
+        setClientePrevencion(res.valor)
+      } else if (res?.tipo === 'alerta' && res.valor) {
+        setClientePrevencion(null)
+        setFiltro('todos')
+        setBusquedaClienteCasos('')
+        setSeleccion(claveAlerta(res.valor))
+      }
+    }
     setGuiaMvp(mvp)
     irA(mvp.vista, mvp.ancla, true)
   }
@@ -441,25 +541,6 @@ export default function App() {
       <input ref={entradaArchivo} type="file" accept=".csv,.parquet" className="hidden" onChange={alSubir} />
       <div className={vista === 'resultados' || vista === 'prevencion' || vista === 'lizzo' ? 'w-full pt-4 pb-24' : 'mx-auto max-w-7xl px-4 pt-8 pb-32 sm:px-6 lg:px-8'}>
         {error && <p role="alert" className={vista === 'resultados' || vista === 'prevencion' || vista === 'lizzo' ? 'mx-auto mb-4 max-w-7xl rounded-lg bg-coral/10 px-4 py-3 text-sm text-coral sm:px-6 lg:px-8' : 'mb-4 rounded-lg bg-coral/10 px-4 py-3 text-sm text-coral'}>{error}</p>}
-        {guiaMvp && vista === guiaMvp.vista && (
-          <aside className={`${vista === 'resultados' || vista === 'prevencion' || vista === 'lizzo' ? 'mx-auto max-w-7xl ' : ''}mb-6 flex items-start justify-between gap-4 rounded-2xl border border-[#2F5BD3]/25 bg-[#F4F7FF] px-5 py-3.5 text-sm shadow-sm`}>
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-marca text-xs font-bold text-white">?</span>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-[#2F5BD3]">Cómo encontrarlo en esta vista</p>
-                <p className="mt-0.5 font-medium text-tinta">{guiaMvp.guia}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setGuiaMvp(null)}
-              aria-label="Cerrar ayuda visual"
-              className="shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-xs font-bold text-niebla transition-colors hover:bg-tinta/10 hover:text-tinta"
-            >
-              ×
-            </button>
-          </aside>
-        )}
 
         <motion.main key={vista} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18, ease: 'easeOut' }}>
         {vista === 'radar' && (
@@ -646,7 +727,13 @@ export default function App() {
                 </div>
               </div>
 
-              <div id="radar-preventivo" className="banda rounded-3xl p-5 text-white shadow-[0_30px_60px_-30px_rgba(7,15,63,.6)] sm:p-6">
+              <FocoTutorial
+                id="radar-preventivo"
+                activo={guiaMvp?.vista === 'radar' && guiaMvp?.ancla === 'radar-preventivo'}
+                texto={guiaMvp?.guia}
+                onCerrar={() => setGuiaMvp(null)}
+              >
+                <div className="banda rounded-3xl p-5 text-white shadow-[0_30px_60px_-30px_rgba(7,15,63,.6)] sm:p-6">
                 <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="flex items-center gap-2 font-display text-2xl font-semibold">
                     <span className="size-2 rounded-full bg-acento" />
@@ -669,22 +756,25 @@ export default function App() {
                     {TEXTOS_RADAR.cargando}
                   </div>
                 )}
-              </div>
+                </div>
+              </FocoTutorial>
             </section>
 
-            <Cola
-              cuotas={cuotasPrevencion}
-              seleccion={cuotaSeleccionada}
-              onSeleccionar={setCuotaSeleccionada}
-              semana={semanaRadar}
-              onSemana={setSemanaRadar}
-              categoria={categoriaRadar}
-              onCategoria={setCategoriaRadar}
-              busqueda={busquedaRadar}
-              onBusqueda={setBusquedaRadar}
-              onAbrirCaso={abrirDesdeCliente}
-              onVerCelular={celularDesdeCliente}
-            />
+            <div id="cola-prioritaria" className="scroll-mt-32">
+              <Cola
+                cuotas={cuotasPrevencion}
+                seleccion={cuotaSeleccionada}
+                onSeleccionar={setCuotaSeleccionada}
+                semana={semanaRadar}
+                onSemana={setSemanaRadar}
+                categoria={categoriaRadar}
+                onCategoria={setCategoriaRadar}
+                busqueda={busquedaRadar}
+                onBusqueda={setBusquedaRadar}
+                onAbrirCaso={abrirDesdeCliente}
+                onVerCelular={celularDesdeCliente}
+              />
+            </div>
 
             <section className="flex flex-col gap-5 rounded-3xl border border-white/70 bg-white/85 px-6 py-6 shadow-[0_20px_50px_-35px_rgba(7,15,63,.35)] backdrop-blur-md sm:flex-row sm:items-center sm:justify-between lg:px-12">
               <p className="text-base text-tinta sm:text-lg">
@@ -885,6 +975,8 @@ export default function App() {
                 onVerPerfil={() => setPerfilDe(claveAlerta(alertaActivaCasos))}
                 acuerdo={alertaActivaCasos ? acuerdos[claveAlerta(alertaActivaCasos)] : undefined}
                 onVerCelular={() => verEnCelular(claveAlerta(alertaActivaCasos))}
+                guiaMvp={guiaMvp?.vista === 'casos' ? guiaMvp : null}
+                onCerrarGuia={() => setGuiaMvp(null)}
               />
             </div>
           </div>
@@ -895,19 +987,32 @@ export default function App() {
             cuotas={cuotasPrevencion}
             onAbrirCaso={abrirDesdeCliente}
             onVerCelular={celularDesdeCliente}
+            guiaMvp={guiaMvp?.vista === 'lizzo' ? guiaMvp : null}
+            onCerrarGuia={() => setGuiaMvp(null)}
           />
         )}
 
         {vista === 'resultados' && <Resultados onProbarEnMvp={abrirDesdeHallazgo} />}
 
         {vista === 'celular' && (
-          <CelularConductor alertas={alertasParaCelular} acuerdos={acuerdos} onAcuerdo={registrarAcuerdo} seleccionInicial={seleccion} onCambiarCaso={setSeleccion} />
+          <CelularConductor
+            alertas={alertasParaCelular}
+            acuerdos={acuerdos}
+            onAcuerdo={registrarAcuerdo}
+            seleccionInicial={seleccion}
+            onCambiarCaso={setSeleccion}
+            pestanaInicial={guiaMvp?.vista === 'celular' ? guiaMvp?.pestana : null}
+            guiaMvp={guiaMvp?.vista === 'celular' ? guiaMvp : null}
+            onCerrarGuia={() => setGuiaMvp(null)}
+          />
         )}
 
         {vista === 'prevencion' && (
           <Prevencion
             onAbrirCaso={abrirDesdeCliente}
             onVerCelular={celularDesdeCliente}
+            guiaMvp={guiaMvp?.vista === 'prevencion' ? guiaMvp : null}
+            onCerrarGuia={() => setGuiaMvp(null)}
           />
         )}
         </motion.main>

@@ -25,6 +25,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { obtenerPrevencionCuotas } from '../api.js'
+import { FocoTutorial } from './comunes.jsx'
 import Simulador, { REGLA_BASE, clasificarCuotasConRegla } from './Simulador.jsx'
 import {
   CARRILES_ACCION,
@@ -360,14 +361,23 @@ function SeccionDistribucion({
   estadisticas,
   filtroAccion,
   onFiltrarYExplorar,
+  guiaMvp,
+  onCerrarGuia,
 }) {
   const [carrilActivoId, setCarrilActivoId] = useState(CARRILES_ACCION[0].id)
   const destacado =
     distribucion.find((d) => d.id === carrilActivoId) ?? distribucion[0] ?? CARRILES_ACCION[0]
 
   return (
-    <section id="prevencion-distribucion" className="scroll-mt-32 py-12 lg:py-16">
+    <section className="py-12 lg:py-16">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
+        <FocoTutorial
+          id="prevencion-distribucion"
+          activo={guiaMvp?.ancla === 'prevencion-distribucion'}
+          texto={guiaMvp?.guia}
+          onCerrar={onCerrarGuia}
+          className="rounded-3xl p-2"
+        >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-marca/15 bg-marca-suave px-3 py-1 text-[11px] font-bold text-marca">
@@ -533,6 +543,7 @@ function SeccionDistribucion({
             </div>
           </>
         )}
+        </FocoTutorial>
       </div>
     </section>
   )
@@ -642,11 +653,11 @@ function SeccionProtocolo() {
                       {etapa.titulo}
                     </h3>
 
-                    <div className="mt-4 rounded-2xl border border-tinta/8 bg-fondo px-4 py-3">
-                      <p className={`font-display text-2xl font-extrabold tabular-nums ${estilo.dato}`}>
+                    <div className="mt-5 rounded-2xl border border-tinta/8 bg-fondo px-5 py-5">
+                      <p className={`font-display text-4xl font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[2.5rem] ${estilo.dato}`}>
                         {etapa.dato}
                       </p>
-                      <p className="mt-0.5 text-[11px] font-medium text-niebla">
+                      <p className="mt-2 text-xs font-medium text-niebla">
                         {etapa.datoEtiqueta}
                       </p>
                     </div>
@@ -1023,7 +1034,7 @@ const MAPA_SIMULADA_A_CARRIL = {
   'Soporte técnico o taller': 'Alerta prioritaria: fraccionamiento temprano / llamada',
 }
 
-export default function Prevencion({ onAbrirCaso, onVerCelular }) {
+export default function Prevencion({ onAbrirCaso, onVerCelular, guiaMvp, onCerrarGuia }) {
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   const [reglaAplicada, setReglaAplicada] = useState(REGLA_BASE)
@@ -1143,6 +1154,8 @@ export default function Prevencion({ onAbrirCaso, onVerCelular }) {
         estadisticas={estadisticas}
         filtroAccion={filtroAccion}
         onFiltrarYExplorar={seleccionarCarrilDesdeDistribucion}
+        guiaMvp={guiaMvp}
+        onCerrarGuia={onCerrarGuia}
       />
       <SeccionProtocolo />
       <SeccionExplorador

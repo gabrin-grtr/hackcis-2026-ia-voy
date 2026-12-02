@@ -47,9 +47,14 @@ from src.motor_cobranza.motor import gestionar_cartera, resumen_cartera
 load_dotenv()
 
 app = FastAPI(title="Compa API", version="1.0")
+_cors_origins = [
+    o.strip()
+    for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if o.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=_cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

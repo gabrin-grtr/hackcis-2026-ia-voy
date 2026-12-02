@@ -130,7 +130,7 @@ export const PROTOCOLO_CARRILES = {
       datoEtiqueta: 'certeza de auto-regularización',
       canal: 'Silencio operativo',
       detalle:
-        'Cuando el patrón semanal y el GPS muestran continuidad, el conductor regulariza solo sin desgaste del equipo.',
+        'Cuando el patrón semanal y el GPS muestran continuidad, el conductor regulariza solo sin intervención.',
       accion: 'Mantener monitoreo pasivo sin llamada humana.',
       tono: 'azul',
     },

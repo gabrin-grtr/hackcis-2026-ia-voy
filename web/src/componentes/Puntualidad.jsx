@@ -23,6 +23,7 @@ import {
   TrendingUp,
   UserCheck,
 } from 'lucide-react'
+import { FocoTutorial } from './comunes.jsx'
 import {
   EVIDENCIA,
   LIZZO,
@@ -199,12 +200,14 @@ export function HeroLizzo({ resumen, seccionActiva, onNavegar }) {
             className="grid items-stretch gap-3 sm:grid-cols-3 lg:col-span-5"
           >
             {PAGINA_LIZZO.hero.kpis.map((kpi, idx) => (
-              <div
+              <motion.div
                 key={kpi.id}
-                className={`flex flex-col justify-between rounded-2xl border px-4 py-4 backdrop-blur-md transition-colors ${
+                whileHover={{ y: -4, scale: 1.02 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                className={`flex flex-col justify-between rounded-2xl border px-4 py-4 backdrop-blur-md transition-shadow ${
                   idx === 2
-                    ? 'border-[#F6B51E]/45 bg-[#F6B51E]/14'
-                    : 'border-white/12 bg-white/[0.07] hover:border-white/25'
+                    ? 'border-[#F6B51E]/45 bg-[#F6B51E]/14 hover:shadow-[0_14px_30px_-14px_rgba(246,181,30,0.45)]'
+                    : 'border-white/12 bg-white/[0.07] hover:border-white/30 hover:bg-white/[0.11]'
                 }`}
               >
                 <dt className={`text-[11px] font-semibold leading-snug ${idx === 2 ? 'text-[#FDE68A]' : 'text-white/75'}`}>
@@ -216,7 +219,7 @@ export function HeroLizzo({ resumen, seccionActiva, onNavegar }) {
                   </dd>
                   <p className="mt-1 text-[11px] leading-snug text-white/65">{kpi.subtitulo}</p>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </motion.dl>
         </div>
@@ -252,7 +255,7 @@ export function HeroLizzo({ resumen, seccionActiva, onNavegar }) {
 // ============================================================================
 // 2. NIVELES Y BENEFICIOS
 // ============================================================================
-export function NivelesBeneficios() {
+export function NivelesBeneficios({ guiaMvp, onCerrarGuia }) {
   const estilosNivel = {
     Go: {
       borde: 'border-[#A96A32]/35',
@@ -278,8 +281,15 @@ export function NivelesBeneficios() {
   }
 
   return (
-    <section id="lizzo-niveles" className="scroll-mt-32 py-12 lg:py-16">
+    <section className="py-12 lg:py-16">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
+        <FocoTutorial
+          id="lizzo-niveles"
+          activo={guiaMvp?.ancla === 'lizzo-niveles'}
+          texto={guiaMvp?.guia}
+          onCerrar={onCerrarGuia}
+          className="rounded-3xl p-2"
+        >
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-marca/15 bg-marca-suave px-3 py-1 text-[11px] font-bold text-marca">
             <Award className="size-3.5" />
@@ -299,17 +309,18 @@ export function NivelesBeneficios() {
             return (
               <motion.article
                 key={nivel.nombre}
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
+                whileHover={{ y: -6, scale: 1.015 }}
+                viewport={{ once: false, amount: 0.15 }}
                 transition={{ duration: 0.4, delay: idx * 0.06, ease: EASE_OUT }}
-                className={`flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-[0_18px_45px_-30px_rgba(7,15,63,.25)] ${est.borde}`}
+                className={`group flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-[0_18px_45px_-30px_rgba(7,15,63,.25)] transition-shadow duration-300 hover:shadow-[0_28px_60px_-24px_rgba(7,15,63,.35)] ${est.borde}`}
               >
                 <div>
                   <div className={`relative overflow-hidden px-6 py-5 ${est.cabecera}`}>
                     <div
                       aria-hidden
-                      className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0)_18%,rgba(255,255,255,0.34)_46%,rgba(255,255,255,0.08)_54%,rgba(255,255,255,0)_78%)]"
+                      className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0)_18%,rgba(255,255,255,0.34)_46%,rgba(255,255,255,0.08)_54%,rgba(255,255,255,0)_78%)] transition-transform duration-700 group-hover:translate-x-[35%]"
                     />
                     <div className="relative flex items-center justify-between gap-2">
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${est.pildora}`}>
@@ -357,7 +368,13 @@ export function NivelesBeneficios() {
           })}
         </div>
 
-        <div className="mt-6 overflow-hidden rounded-3xl border border-tinta/10 bg-white shadow-[0_18px_45px_-30px_rgba(7,15,63,.25)]">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.15 }}
+          transition={{ duration: 0.45, ease: EASE_OUT }}
+          className="mt-6 overflow-hidden rounded-3xl border border-tinta/10 bg-white shadow-[0_18px_45px_-30px_rgba(7,15,63,.25)] transition-shadow hover:shadow-[0_24px_55px_-28px_rgba(7,15,63,.3)]"
+        >
           <div className="border-b border-tinta/10 px-6 py-4">
             <h3 className="font-display text-lg font-extrabold text-tinta">
               {PAGINA_LIZZO.niveles.tituloComparativa}
@@ -409,7 +426,8 @@ export function NivelesBeneficios() {
               {PAGINA_LIZZO.niveles.fuenteEnlace}
             </a>
           </p>
-        </div>
+        </motion.div>
+        </FocoTutorial>
       </div>
     </section>
   )
@@ -531,13 +549,20 @@ export function ClientesEnJuego({ resumen, onAbrirCaso, onVerCelular }) {
           </div>
 
           <div className="mt-5 grid items-stretch gap-3 md:grid-cols-2">
+            <AnimatePresence mode="popLayout">
             {visibles.map((c) => {
               const probPct = Math.round(c.probabilidad * 100)
               const esAlertaAlta = c.tienePrioritaria || c.probabilidad >= 0.5
               return (
-                <article
+                <motion.article
                   key={c.codigo_cliente}
-                  className="flex flex-col justify-between rounded-2xl border border-tinta/10 bg-fondo/80 p-4 transition-colors hover:border-marca/30 hover:bg-white"
+                  layout
+                  initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -8 }}
+                  whileHover={{ y: -3, boxShadow: '0 16px 34px -20px rgba(7,15,63,0.28)' }}
+                  transition={{ duration: 0.24, ease: EASE_OUT }}
+                  className="flex flex-col justify-between rounded-2xl border border-tinta/10 bg-fondo/80 p-4 transition-colors hover:border-marca/35 hover:bg-white"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -632,9 +657,10 @@ export function ClientesEnJuego({ resumen, onAbrirCaso, onVerCelular }) {
                       )}
                     </div>
                   </div>
-                </article>
+                </motion.article>
               )
             })}
+            </AnimatePresence>
           </div>
 
           {visibles.length === 0 && (
@@ -937,12 +963,17 @@ export function IdeasConRespaldo() {
           {PAGINA_LIZZO.ideas.hallazgosTitulo}
         </p>
         <div className="mt-3 grid items-stretch gap-5 md:grid-cols-3">
-          {PAGINA_LIZZO.ideas.hallazgos.map((h) => {
+          {PAGINA_LIZZO.ideas.hallazgos.map((h, idx) => {
             const t = tonoHallazgo[h.tono] ?? tonoHallazgo.marca
             return (
-              <article
+              <motion.article
                 key={h.titulo}
-                className={`flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-[0_18px_45px_-30px_rgba(7,15,63,.25)] ${t.borde}`}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                whileHover={{ y: -5, scale: 1.015 }}
+                viewport={{ once: false, amount: 0.15 }}
+                transition={{ duration: 0.35, delay: idx * 0.06, ease: EASE_OUT }}
+                className={`flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-[0_18px_45px_-30px_rgba(7,15,63,.25)] transition-shadow duration-300 hover:shadow-[0_26px_55px_-22px_rgba(7,15,63,.32)] ${t.borde}`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -959,7 +990,7 @@ export function IdeasConRespaldo() {
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-niebla">{h.detalle}</p>
                 </div>
-              </article>
+              </motion.article>
             )
           })}
         </div>
@@ -968,10 +999,15 @@ export function IdeasConRespaldo() {
           {PAGINA_LIZZO.ideas.respaldoTitulo}
         </p>
         <ul className="mt-3 grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {EVIDENCIA.map((ev) => (
-            <li
+          {EVIDENCIA.map((ev, idx) => (
+            <motion.li
               key={ev.idea}
-              className="flex flex-col justify-between rounded-3xl border border-tinta/10 bg-white p-6 shadow-[0_18px_45px_-30px_rgba(7,15,63,.25)]"
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -4, scale: 1.01 }}
+              viewport={{ once: false, amount: 0.15 }}
+              transition={{ duration: 0.35, delay: idx * 0.05, ease: EASE_OUT }}
+              className="flex flex-col justify-between rounded-3xl border border-tinta/10 bg-white p-6 shadow-[0_18px_45px_-30px_rgba(7,15,63,.25)] transition-shadow duration-300 hover:border-marca/25 hover:shadow-[0_24px_50px_-22px_rgba(7,15,63,.3)]"
             >
               <div>
                 <div className="flex items-center gap-2">
@@ -994,7 +1030,7 @@ export function IdeasConRespaldo() {
                   <ExternalLink className="size-3" />
                 </a>
               </p>
-            </li>
+            </motion.li>
           ))}
         </ul>
       </div>
@@ -1005,7 +1041,7 @@ export function IdeasConRespaldo() {
 // ============================================================================
 // COMPONENTE PRINCIPAL
 // ============================================================================
-export default function Puntualidad({ cuotas = [], onAbrirCaso, onVerCelular }) {
+export default function Puntualidad({ cuotas = [], onAbrirCaso, onVerCelular, guiaMvp, onCerrarGuia }) {
   const [s, setS] = useState(SUPUESTOS)
   const [seccionActiva, setSeccionActiva] = useState('lizzo-niveles')
 
@@ -1031,7 +1067,7 @@ export default function Puntualidad({ cuotas = [], onAbrirCaso, onVerCelular }) 
     <div aria-labelledby="titulo-puntualidad">
       <HeroLizzo resumen={resumen} seccionActiva={seccionActiva} onNavegar={irASeccion} />
       <BarraProgresoLizzo seccionActiva={seccionActiva} onNavegar={irASeccion} />
-      <NivelesBeneficios />
+      <NivelesBeneficios guiaMvp={guiaMvp} onCerrarGuia={onCerrarGuia} />
       <ClientesEnJuego resumen={resumen} onAbrirCaso={onAbrirCaso} onVerCelular={onVerCelular} />
       <CalculadoraViabilidad />
       <IdeasConRespaldo />

@@ -143,7 +143,7 @@ function paginasVisibles(actual, total) {
 // ============================================================================
 // 1. HERO EJECUTIVO DE EXTREMO A EXTREMO (Cursor-reactive + Problema/Solución/Impacto)
 // ============================================================================
-function HeroEjecutivo({ seccionActiva, onNavegar }) {
+function HeroEjecutivo({ seccionActiva, onNavegar, onProbarEnMvp }) {
   const pilares = [
     {
       etiqueta: '01 · El problema',
@@ -244,6 +244,24 @@ function HeroEjecutivo({ seccionActiva, onNavegar }) {
                 </div>
                 <h2 className="mt-2 font-display text-lg font-bold text-white">{p.titulo}</h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-white/75">{p.detalle}</p>
+                {idx === 1 && onProbarEnMvp && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onProbarEnMvp({
+                        vista: 'casos',
+                        ancla: 'ficha-gestion',
+                        criterio: 'gestion',
+                        boton: 'Probar gestión en Casos',
+                        guia: 'Panel de gestión del asesor: revisa el guion sugerido, edítalo si hace falta y aprueba el mensaje para el conductor.',
+                      })
+                    }
+                    className="mt-3.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#F6B51E] px-3.5 py-1.5 text-xs font-bold text-[#070F3F] shadow-sm transition-all hover:bg-[#FDE68A]"
+                  >
+                    Probar la solución en Compa
+                    <ArrowRight className="size-3.5" />
+                  </button>
+                )}
               </motion.div>
             )
           })}
@@ -1577,7 +1595,7 @@ const TEMAS_CAPITULO = [
   },
 ]
 
-function FilaHallazgoEditorial({ indice, dominio, factor, titulo, lectura, compa, grafica, tema }) {
+function FilaHallazgoEditorial({ indice, dominio, factor, titulo, lectura, compa, grafica, tema, mvp, onProbarEnMvp }) {
   const graficaIzquierda = indice % 2 === 0
   const esOscuro = tema.oscuro
   return (
@@ -1630,6 +1648,20 @@ function FilaHallazgoEditorial({ indice, dominio, factor, titulo, lectura, compa
             {PAGINA_RESULTADOS.secciones.hallazgos.etiquetaAccion}
           </p>
           <p className={`mt-1.5 text-sm font-semibold leading-relaxed ${esOscuro ? 'text-white' : 'text-tinta'}`}>{compa}</p>
+          {mvp && onProbarEnMvp && (
+            <button
+              type="button"
+              onClick={() => onProbarEnMvp(mvp)}
+              className={`mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                esOscuro
+                  ? 'bg-[#F6B51E] text-[#070F3F] hover:bg-[#FDE68A]'
+                  : 'bg-tinta text-white hover:bg-marca'
+              }`}
+            >
+              {mvp.boton || 'Probar en Compa'}
+              <ArrowRight className="size-3.5" />
+            </button>
+          )}
         </div>
       </div>
     </motion.li>
@@ -1643,7 +1675,7 @@ function renderGraficaNueva(item) {
   return <GraficaPendienteCascada item={item} />
 }
 
-function SeccionHallazgos() {
+function SeccionHallazgos({ onProbarEnMvp }) {
   const mapaNuevas = Object.fromEntries(NUEVAS_RELACIONES.map((x) => [x.id, x]))
   const mapaComp = Object.fromEntries(COMPARACIONES.map((x) => [x.id, x]))
   const [bloqueActivo, setBloqueActivo] = useState(BLOQUES_HALLAZGOS[0].id)
@@ -1726,6 +1758,8 @@ function SeccionHallazgos() {
                           lectura={item.lectura}
                           compa={item.compa}
                           grafica={renderGraficaNueva(item)}
+                          mvp={item.mvp}
+                          onProbarEnMvp={onProbarEnMvp}
                         />
                       )
                     }
@@ -1742,6 +1776,8 @@ function SeccionHallazgos() {
                           lectura={c.lectura}
                           compa={c.compa}
                           grafica={<GraficaBrechaDumbbell riesgo={c.riesgo} referencia={c.referencia} factor={c.factor} />}
+                          mvp={c.mvp}
+                          onProbarEnMvp={onProbarEnMvp}
                         />
                       )
                     }
@@ -1757,6 +1793,8 @@ function SeccionHallazgos() {
                           lectura={CAMBIO_ZONA}
                           compa={PAGINA_RESULTADOS.secciones.hallazgos.zona.compa}
                           grafica={<GraficaMapaLimaMacrozonas zonas={ZONAS} />}
+                          mvp={PAGINA_RESULTADOS.secciones.hallazgos.zona.mvp}
+                          onProbarEnMvp={onProbarEnMvp}
                         />
                       )
                     }
@@ -1771,6 +1809,8 @@ function SeccionHallazgos() {
                         lectura={PAGINA_RESULTADOS.secciones.hallazgos.alDia.lectura}
                         compa={PAGINA_RESULTADOS.secciones.hallazgos.alDia.compa}
                         grafica={<GraficaAlDiaPares items={AL_DIA} />}
+                        mvp={PAGINA_RESULTADOS.secciones.hallazgos.alDia.mvp}
+                        onProbarEnMvp={onProbarEnMvp}
                       />
                     )
                   })}
@@ -1841,7 +1881,7 @@ function SeccionDescartes() {
 // ============================================================================
 // COMPONENTE PRINCIPAL
 // ============================================================================
-export default function Resultados() {
+export default function Resultados({ onProbarEnMvp }) {
   const [seccionActiva, setSeccionActiva] = useState('resultados-entregable')
 
   useEffect(() => {
@@ -1867,11 +1907,11 @@ export default function Resultados() {
 
   return (
     <div className="w-full overflow-x-clip">
-      <HeroEjecutivo seccionActiva={seccionActiva} onNavegar={navegarASeccion} />
+      <HeroEjecutivo seccionActiva={seccionActiva} onNavegar={navegarASeccion} onProbarEnMvp={onProbarEnMvp} />
       <BarraProgresoEjecutiva seccionActiva={seccionActiva} onNavegar={navegarASeccion} />
       <SeccionEntregables />
       <SeccionImpacto />
-      <SeccionHallazgos />
+      <SeccionHallazgos onProbarEnMvp={onProbarEnMvp} />
       <SeccionDescartes />
     </div>
   )

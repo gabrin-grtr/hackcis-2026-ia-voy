@@ -101,35 +101,52 @@ export const COMPARACIONES = [
     riesgo: { etiqueta: 'Más de 5 días de demora', tasa: 76.1 }, referencia: { etiqueta: 'Paga a tiempo', tasa: 3.9 },
     lectura: 'Quienes suelen demorar más de 5 días en su primer abono alcanzan 76.1% de atraso frente al 3.9% de quienes pagan a tiempo. Es el grupo con mayor recurrencia en toda la cartera.',
     compa: 'Dar atención prioritaria a este perfil con un recordatorio amable 48 horas antes de su fecha esperada, confirmar su intención de pago y acercarle canales rápidos, evitando que el primer abono se siga postergando.',
-    mvp: { vista: 'casos', boton: 'Probar en Casos', guia: 'Revisa las fichas de la cola prioritaria para ver el historial de pagos y el guion sugerido 48 horas antes del vencimiento.' },
+    mvp: {
+      vista: 'casos',
+      ancla: 'ficha-gestion',
+      criterio: 'primer_abono',
+      boton: 'Probar gestión en Casos',
+      guia: 'Panel de gestión del asesor: se seleccionó un caso con demora previa para que pruebes el guion preventivo y su aprobación.',
+    },
   },
   {
     id: 'km', dominio: 'GPS', titulo: 'Caída mayor a 20 km al día frente a su promedio', factor: '1.8× riesgo',
     riesgo: { etiqueta: 'Bajó su ritmo', tasa: 31.6, n: 526 }, referencia: { etiqueta: 'Mantiene su ritmo', tasa: 17.9, n: 2409 },
     lectura: 'Quienes reducen su recorrido en más de 20 km al día registran 31.6% de atraso, frente al 17.9% de quienes mantienen su kilometraje habitual. Esta baja suele ocurrir por días de poca demanda, algún problema de salud o una parada inesperada del vehículo.',
     compa: 'Consultar de forma cercana si tuvo algún imprevisto personal o de ruta, activar el beneficio médico o de asistencia de Lizzo para amortiguar costos de tiempo y dinero, y acordar un respiro temporal para que recupere su ritmo sin caer en atraso.',
-    mvp: { vista: 'radar', ancla: 'cola-prioritaria', boton: 'Ver en Radar', guia: 'En la tabla de la cola prioritaria, revisa la columna de motivo principal o busca unidades con caída de kilómetros.' },
+    mvp: null,
   },
   {
     id: 'madrugada', dominio: 'GPS', titulo: 'Operación en turno de madrugada', factor: '2.0× riesgo',
     riesgo: { etiqueta: 'Jornada frecuente de madrugada', tasa: 24.4, n: 790 }, referencia: { etiqueta: 'Jornada ocasional de madrugada', tasa: 12.2, n: 892 },
     lectura: 'Quienes operan con frecuencia de madrugada duplican el atraso frente a quienes trabajan de día, pasando de 12.2% a 24.4%. Muchas veces el conductor alarga la noche porque no alcanzó su meta del día y acumula cansancio.',
     compa: 'Respetar sus horas de descanso evitando llamadas en la mañana, orientarlo hacia jornadas diurnas con mejor demanda y menos desgaste para que no dependa de trasnochar para juntar la cuota.',
-    mvp: { vista: 'casos', boton: 'Ver en Casos', guia: 'Abre cualquier caso y revisa el horario de contacto permitido y la distribución de turnos en la ficha del vehículo.' },
+    mvp: null,
   },
   {
     id: 'feriados', dominio: 'GPS', titulo: 'Actividad en feriados', factor: '1.4× riesgo',
     riesgo: { etiqueta: 'Baja actividad en feriados', tasa: 30.7, n: 254 }, referencia: { etiqueta: 'Alta actividad en feriados', tasa: 21.2, n: 340 },
     lectura: 'Quienes trabajan poco en feriados registran 30.7% de atraso frente a 21.2% de quienes aprovechan esas fechas. Al ser días festivos y de descanso, también aumentan los gastos familiares de temporada y queda menos margen para la cuota.',
     compa: 'Avisar con anticipación los días de alta demanda, ofrecer descuentos en combustible para aprovecharlos y premiar a los puntuales con bonos o regalos de temporada, evitando que cubran esos gastos con su propia ganancia.',
-    mvp: { vista: 'lizzo', ancla: 'lizzo-ideas', boton: 'Probar en Lizzo+', guia: 'En Lizzo+, revisa el bloque de beneficios e ideas con respaldo para ver incentivos por metas en días clave.' },
+    mvp: {
+      vista: 'lizzo',
+      ancla: 'lizzo-niveles',
+      boton: 'Ver beneficios en Lizzo+',
+      guia: 'Niveles y beneficios de Lizzo+: muestra los beneficios oficiales de Go, Top y Vip y cómo Compa acompaña el cumplimiento del ciclo.',
+    },
   },
   {
     id: 'bateria', dominio: 'Vehículo', titulo: 'Batería principal bajo 10.5 V', factor: '1.5× riesgo',
     riesgo: { etiqueta: 'Con caídas de voltaje', tasa: 27.4 }, referencia: { etiqueta: 'Batería sana sobre 12 V', tasa: 18.2 },
     lectura: 'Las caídas bajo 10.5 V suben el atraso de 18.2% a 27.4%, y un valor en 0 V apunta a falla o desconexión del sensor. Bajar de 10.5 V ya es un nivel crítico que daña la batería y puede dejar al conductor sin vehículo antes de pagar.',
     compa: 'Activar una alerta preventiva apenas baje del umbral seguro de 11.5 V, derivarlo a revisión eléctrica antes de una avería crítica, y evitar que quede varado sin poder trabajar ni cubrir su cuota.',
-    mvp: { vista: 'prevencion', ancla: 'titulo-prevencion', boton: 'Probar en Prevención', guia: 'En Prevención, busca las tarjetas de soporte eléctrico para ver cómo Compa deriva a taller antes de cobrar.' },
+    mvp: {
+      vista: 'casos',
+      ancla: 'ficha-protocolo',
+      criterio: 'taller',
+      boton: 'Ver en Casos',
+      guia: 'Sugerencia de soporte técnico: se seleccionó automáticamente una unidad con derivación a taller antes de gestionar cobranza.',
+    },
   },
   {
     id: 'fraccionado', dominio: 'Pagos', titulo: 'Cuota fraccionada en acuerdo de pago', factor: '4.2× riesgo',
@@ -233,7 +250,13 @@ export const NUEVAS_RELACIONES = [
       'Cuando el fraccionamiento se otorga antes de cumplir una semana de atraso, casi todos los conductores cumplen su siguiente cuota; la reincidencia cae a 3% frente a 55% cuando se fracciona tarde.',
     compa:
       'Ofrecer fraccionamiento preventivo apenas aparezca alerta temprana, antes de llegar al séptimo día de atraso.',
-    mvp: { vista: 'prevencion', ancla: 'titulo-prevencion', boton: 'Probar en Prevención', guia: 'En Prevención, revisa las propuestas de acuerdo temprano dirigidas a conductores al día antes de que acumulen mora.' },
+    mvp: {
+      vista: 'casos',
+      ancla: 'ficha-protocolo',
+      criterio: 'fraccionamiento',
+      boton: 'Probar en Casos',
+      guia: 'Sugerencia de fraccionamiento: se seleccionó un caso con recomendación de Fraccionamiento temprano antes del día 7.',
+    },
     serie: [
       { etiqueta: 'Fraccionado antes del día 7', valor: 3, tono: 'positivo' },
       { etiqueta: 'Fraccionado después del día 7', valor: 55, tono: 'riesgo' },
@@ -250,7 +273,13 @@ export const NUEVAS_RELACIONES = [
       'Quienes se atrasan de 1 a 3 días suelen regularizarse solos sin gestión humana. A partir del cuarto día el riesgo se multiplica por cuatro y requiere contacto inmediato.',
     compa:
       'Evitar llamadas en los primeros 3 días de atraso y concentrar al equipo antes de que el cliente cruce al cuarto día.',
-    mvp: { vista: 'radar', ancla: 'simulador-reglas', boton: 'Probar en Simulador', guia: 'En el Radar, abre el simulador de reglas para ajustar el cupo prioritario y concentrar llamadas en los casos de mayor riesgo.' },
+    mvp: {
+      vista: 'casos',
+      ancla: 'ficha-protocolo',
+      criterio: 'dia_4',
+      boton: 'Probar en Casos',
+      guia: 'Sugerencia al día 4: se seleccionó un caso con recomendación de Recordatorio día 4 antes del punto de quiebre.',
+    },
     serie: [
       { etiqueta: 'Al día', valor: 4 },
       { etiqueta: '1–3 días', valor: 7 },
@@ -268,7 +297,14 @@ export const NUEVAS_RELACIONES = [
       'De las unidades que bajan su ritmo al inicio de la semana, 45% logra recuperarlo en los últimos tres días y 55% no lo consigue. En quienes no recuperan, la mora sube a 21% frente a 13% en quienes sí compensan.',
     compa:
       'Enviar una meta diaria simple a mitad de semana; si no reacciona en 48 horas, ofrecer un acuerdo preventivo.',
-    mvp: { vista: 'celular', boton: 'Ver en Celular', guia: 'En Celular del conductor, revisa las metas diarias personalizadas que Compa envía para ayudarle a completar su cuota a tiempo.' },
+    mvp: {
+      vista: 'celular',
+      ancla: 'celular-meta-semanal',
+      pestana: 'vehiculo',
+      criterio: 'vispera',
+      boton: 'Probar en Celular',
+      guia: 'Meta semanal del vehículo: muestra al conductor cuánto lleva abonado en la semana, su cuota objetivo y el abono diario sugerido.',
+    },
     recuperaPct: 45,
     moraRecupera: 13,
     moraNoRecupera: 21,
@@ -283,7 +319,13 @@ export const NUEVAS_RELACIONES = [
       'Las unidades al día que redujeron su kilometraje en la primera semana de noviembre aumentaron casi cinco veces más su riesgo hacia la segunda cuota frente a las que mantuvieron su ritmo.',
     compa:
       'Priorizar el acompañamiento preventivo en las unidades con caída reciente antes del próximo vencimiento.',
-    mvp: { vista: 'resultados', ancla: 'resultados-entregable', boton: 'Ver en Entregable 2', guia: 'Despliega la lista del Entregable 2 arriba para comparar la evolución de riesgo entre la primera y segunda cuota.' },
+    mvp: {
+      vista: 'casos',
+      ancla: 'ficha-comparativa-cuotas',
+      criterio: 'dos_cuotas',
+      boton: 'Probar en Casos',
+      guia: 'Comparativa de las dos cuotas: se seleccionó un cliente con dos cuotas próximas para mostrar la evolución de riesgo entre la primera y la segunda.',
+    },
     caidaDelta: 3.6,
     estableDelta: 0.8,
   },
@@ -368,7 +410,7 @@ export const PAGINA_RESULTADOS = {
         factor: '1.5× riesgo',
         titulo: 'Atraso por macrozona de operación',
         compa: 'Priorizar seguimiento preventivo en Callao, Oeste y Lima Norte, y detectar cambios bruscos de ruta.',
-        mvp: { vista: 'casos', boton: 'Explorar en Casos', guia: 'Revisa el perfil del vehículo dentro de Casos para ver su macrozona habitual y si presentó cambios recientes de ruta.' },
+        mvp: null,
       },
       alDia: {
         dominio: 'GPS · Clientes al día',
@@ -376,7 +418,12 @@ export const PAGINA_RESULTADOS = {
         titulo: 'Alerta temprana en clientes al día',
         lectura: 'En conductores que siempre pagaron a tiempo, el historial financiero aún no muestra señales; estas alertas permiten acompañar antes de su primer atraso.',
         compa: 'Activar soporte preventivo o revisión de batería antes de que el cliente al día acumule su primera mora.',
-        mvp: { vista: 'prevencion', ancla: 'titulo-prevencion', boton: 'Ir a Prevención', guia: 'En Prevención se agrupan exclusivamente los clientes al día con señales tempranas de riesgo para atención consultiva.' },
+        mvp: {
+          vista: 'prevencion',
+          ancla: 'prevencion-distribucion',
+          boton: 'Ver en Prevención',
+          guia: 'Distribución operativa: muestra cómo Compa clasifica las cuotas al día entre silencio operativo, recordatorio día 4 y fraccionamiento.',
+        },
       },
     },
     descartes: {

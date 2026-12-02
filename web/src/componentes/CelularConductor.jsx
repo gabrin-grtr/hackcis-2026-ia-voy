@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import Mascota from './Mascota.jsx'
 import MetasConductor from './MetasConductor.jsx'
-import { COLOR_NIVEL, claveAlerta } from './comunes.jsx'
+import { COLOR_NIVEL, FocoTutorial, claveAlerta } from './comunes.jsx'
 import {
   COMODIN,
   ESTILOS_NIVEL_LIZZO,
@@ -431,7 +431,7 @@ function NivelLizzo({ e }) {
   )
 }
 
-function MiVehiculo({ alerta, frecuencia, onFrecuencia }) {
+function MiVehiculo({ alerta, frecuencia, onFrecuencia, guiaMvp, onCerrarGuia }) {
   const e = estadoConductor(alerta)
   const abonado = abonadoSemana(alerta, e)
   const mes = e.fechaDueno ? e.fechaDueno.toLocaleDateString('es-PE', { month: 'long', year: 'numeric' }) : 'pronto'
@@ -439,7 +439,13 @@ function MiVehiculo({ alerta, frecuencia, onFrecuencia }) {
 
   return (
     <div className="space-y-3 px-3 py-4">
-      <div className="rounded-2xl bg-[linear-gradient(135deg,#070F3F_0%,#0B1FA0_68%,#1632C4_100%)] p-4 text-white shadow-sm">
+      <FocoTutorial
+        id="celular-meta-semanal"
+        activo={guiaMvp?.ancla === 'celular-meta-semanal'}
+        texto={guiaMvp?.guia}
+        onCerrar={onCerrarGuia}
+      >
+        <div className="rounded-2xl bg-[linear-gradient(135deg,#070F3F_0%,#0B1FA0_68%,#1632C4_100%)] p-4 text-white shadow-sm">
         <p className="text-xs text-white/75">Tu meta de esta semana</p>
         <p className="mt-0.5 font-display text-[26px] font-bold leading-tight tabular-nums">
           {soles(abonado)} <span className="text-[17px] font-semibold text-white/75">de {soles(e.cuotaSemanal)}</span>
@@ -485,7 +491,8 @@ function MiVehiculo({ alerta, frecuencia, onFrecuencia }) {
             <>Pagándola a tiempo sigues sumando para tu nivel Lizzo+.</>
           )}
         </p>
-      </div>
+        </div>
+      </FocoTutorial>
 
       <NivelLizzo e={e} />
 
@@ -559,7 +566,16 @@ function Burbuja({ de, children }) {
   )
 }
 
-export default function CelularConductor({ alertas, acuerdos, onAcuerdo, seleccionInicial, onCambiarCaso }) {
+export default function CelularConductor({
+  alertas,
+  acuerdos,
+  onAcuerdo,
+  seleccionInicial,
+  onCambiarCaso,
+  pestanaInicial,
+  guiaMvp,
+  onCerrarGuia,
+}) {
   const conMensaje = alertas.filter((a) => a.mensaje_conductor)
   const [clave, setClave] = useState(() =>
     conMensaje.some((a) => claveAlerta(a) === seleccionInicial)
@@ -569,7 +585,7 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
   const alerta = conMensaje.find((a) => claveAlerta(a) === clave)
   const [conversacion, setConversacion] = useState([])
   const [escribiendo, setEscribiendo] = useState(false)
-  const [pestana, setPestana] = useState('chat')
+  const [pestana, setPestana] = useState(pestanaInicial || 'chat')
   const [preguntando, setPreguntando] = useState(false)
   const [frecuencias, setFrecuencias] = useState({})
   const [metas, setMetas] = useState({})
@@ -580,13 +596,17 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
   useEffect(() => {
     if (clave) onCambiarCaso?.(clave)
     setConversacion([])
-    setPestana('chat')
+    setPestana(pestanaInicial || 'chat')
     setPreguntando(false)
     setHechas(0)
     setEscribiendo(true)
     const t = setTimeout(() => setEscribiendo(false), 900)
     return () => clearTimeout(t)
   }, [clave]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (pestanaInicial) setPestana(pestanaInicial)
+  }, [pestanaInicial])
 
   useEffect(() => {
     pantalla.current?.scrollTo({ top: pantalla.current.scrollHeight, behavior: 'smooth' })
@@ -697,9 +717,9 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
               Así recibe Compa el conductor en su celular
             </h1>
             <p className="mt-2.5 text-sm leading-relaxed text-niebla">
-              Cuando el analista aprueba un caso en Casos, el conductor recibe un audio firmado por su asesora junto con
-              opciones rápidas ajustadas a su contrato. Toda solicitud especial queda pendiente de confirmación por el
-              asesor de Millennium.
+              Cuando el analista aprueba un caso en Casos, el conductor puede recibir el mensaje por la aplicación de
+              Lizzo o por WhatsApp: un audio firmado por su asesora junto con opciones rápidas ajustadas a su contrato.
+              Toda solicitud especial queda pendiente de confirmación por el asesor de Millennium.
             </p>
 
             <div className="mt-6">
@@ -951,6 +971,8 @@ export default function CelularConductor({ alertas, acuerdos, onAcuerdo, selecci
                 alerta={alerta}
                 frecuencia={frecuencia}
                 onFrecuencia={(f) => setFrecuencias((x) => ({ ...x, [clave]: f }))}
+                guiaMvp={guiaMvp}
+                onCerrarGuia={onCerrarGuia}
               />
             </motion.div>
           ) : (

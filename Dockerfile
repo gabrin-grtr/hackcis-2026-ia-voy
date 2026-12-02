@@ -19,4 +19,4 @@ COPY src/ ./src/
 COPY --from=web-build /app/web/dist ./web/dist
 
 EXPOSE 8010
-CMD ["uvicorn", "src.api.servidor:app", "--host", "0.0.0.0", "--port", "8010"]
+CMD ["sh", "-c", "uvicorn src.api.servidor:app --host 0.0.0.0 --port ${PORT:-8010}"]

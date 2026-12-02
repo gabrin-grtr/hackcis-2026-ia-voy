@@ -11,7 +11,7 @@ import {
   Sparkles,
   TrendingUp,
 } from 'lucide-react'
-import { CUADRANTES, Nivel, Placa, claveAlerta, cuadranteDe, porcentaje } from './comunes.jsx'
+import { CUADRANTES, FocoTutorial, Nivel, Placa, claveAlerta, cuadranteDe, porcentaje } from './comunes.jsx'
 import Mascota, { estadoPorCuadrante } from './Mascota.jsx'
 import ControlSeguimiento from './Seguimiento.jsx'
 import { ESTILOS_NIVEL_LIZZO, estadoConductor } from '../programa.js'
@@ -506,6 +506,8 @@ export function PanelGuionYSeguimiento({
   onCambiarSeguimiento,
   onVerPerfil,
   guionSugerido,
+  guiaMvp,
+  onCerrarGuia,
 }) {
   const tonoEtapa = TONOS_ETAPA[etapa.tono] ?? TONOS_ETAPA.azul
   const pg = estadoConductor(alerta)
@@ -520,7 +522,13 @@ export function PanelGuionYSeguimiento({
 
   return (
     <div className="space-y-6">
-      <section className="overflow-hidden rounded-3xl border border-tinta/10 bg-white shadow-[0_18px_45px_-30px_rgba(7,15,63,.25)]">
+      <FocoTutorial
+        id="ficha-gestion"
+        activo={guiaMvp?.ancla === 'ficha-gestion'}
+        texto={guiaMvp?.guia}
+        onCerrar={onCerrarGuia}
+      >
+        <section className="overflow-hidden rounded-3xl border border-tinta/10 bg-white shadow-[0_18px_45px_-30px_rgba(7,15,63,.25)]">
         <div className="h-1.5 w-full bg-gradient-to-r from-[#F6B51E] via-[#0B1FA0] to-[#070F3F]" />
         <div className="p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -539,42 +547,51 @@ export function PanelGuionYSeguimiento({
             </span>
           </div>
 
-          {/* Selector visual de las 4 etapas del protocolo */}
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            {PROTOCOLO_RESUMEN.map((paso) => {
-              const activo = paso.id === etapa.id
-              return (
-                <div
-                  key={paso.id}
-                  className={`flex flex-col justify-between rounded-2xl border px-3 py-2.5 text-xs transition-colors ${
-                    activo
-                      ? `${tonoEtapa.fondo} ${tonoEtapa.borde} font-bold ${tonoEtapa.acento} shadow-xs`
-                      : 'border-tinta/8 bg-fondo/80 text-niebla'
-                  }`}
-                >
-                  <span className="text-[10px] font-semibold opacity-80">{paso.ventana}</span>
-                  <span className="mt-0.5 leading-snug">{paso.titulo}</span>
-                </div>
-              )
-            })}
-          </div>
+          {/* Campo de protocolo en 4 etapas y sugerencia de Compa */}
+          <FocoTutorial
+            id="ficha-protocolo"
+            activo={guiaMvp?.ancla === 'ficha-protocolo'}
+            texto={guiaMvp?.guia}
+            onCerrar={onCerrarGuia}
+            className="mt-4"
+          >
+            {/* Selector visual de las 4 etapas del protocolo */}
+            <div className="grid grid-cols-2 gap-2">
+              {PROTOCOLO_RESUMEN.map((paso) => {
+                const activo = paso.id === etapa.id
+                return (
+                  <div
+                    key={paso.id}
+                    className={`flex flex-col justify-between rounded-2xl border px-3 py-2.5 text-xs transition-colors ${
+                      activo
+                        ? `${tonoEtapa.fondo} ${tonoEtapa.borde} font-bold ${tonoEtapa.acento} shadow-xs`
+                        : 'border-tinta/8 bg-fondo/80 text-niebla'
+                    }`}
+                  >
+                    <span className="text-[10px] font-semibold opacity-80">{paso.ventana}</span>
+                    <span className="mt-0.5 leading-snug">{paso.titulo}</span>
+                  </div>
+                )
+              })}
+            </div>
 
-          {/* Consejo de Compa */}
-          <div className={`mt-4 rounded-2xl border p-4 ${tonoEtapa.fondo} ${tonoEtapa.borde}`}>
-            <div className="flex items-center gap-3">
-              <Mascota
-                estado={aprobado ? 'emocionado' : estadoPorCuadrante(cuadranteDe(alerta))}
-                tamano={48}
-                className="shrink-0"
-              />
-              <div>
-                <p className={`text-sm font-bold ${tonoEtapa.acento}`}>{etapa.titulo}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-tinta/85">
-                  {aprobado ? TEXTOS_FICHA.mensajeAprobadoConsejo : etapa.consejo}
-                </p>
+            {/* Consejo de Compa */}
+            <div className={`mt-4 rounded-2xl border p-4 ${tonoEtapa.fondo} ${tonoEtapa.borde}`}>
+              <div className="flex items-center gap-3">
+                <Mascota
+                  estado={aprobado ? 'emocionado' : estadoPorCuadrante(cuadranteDe(alerta))}
+                  tamano={48}
+                  className="shrink-0"
+                />
+                <div>
+                  <p className={`text-sm font-bold ${tonoEtapa.acento}`}>{etapa.titulo}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-tinta/85">
+                    {aprobado ? TEXTOS_FICHA.mensajeAprobadoConsejo : etapa.consejo}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          </FocoTutorial>
 
           {/* Estado en Lizzo+ estilizado según el nivel (blanco si no tiene nivel) */}
           {lizzo && (() => {
@@ -685,6 +702,7 @@ export function PanelGuionYSeguimiento({
           )}
         </div>
       </section>
+      </FocoTutorial>
 
       <section className="overflow-hidden rounded-3xl border border-tinta/10 bg-white shadow-[0_18px_45px_-30px_rgba(7,15,63,.25)]">
         <div className="h-1.5 w-full bg-gradient-to-r from-[#0B1FA0] to-[#F6B51E]" />
@@ -706,6 +724,8 @@ export default function Ficha({
   caso,
   onCambiarSeguimiento,
   onVerPerfil,
+  guiaMvp,
+  onCerrarGuia,
 }) {
   const etapa = useMemo(() => evaluarEtapaCaso(alerta, cuotasCliente), [alerta, cuotasCliente])
   const comparativa = useMemo(() => resumirDosCuotas(cuotasCliente), [cuotasCliente])
@@ -738,7 +758,14 @@ export default function Ficha({
 
         <div className="grid items-start gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
-            <ComparativaDosCuotas comparativa={comparativa} cuotasCliente={cuotasCliente} />
+            <FocoTutorial
+              id="ficha-comparativa-cuotas"
+              activo={guiaMvp?.ancla === 'ficha-comparativa-cuotas'}
+              texto={guiaMvp?.guia}
+              onCerrar={onCerrarGuia}
+            >
+              <ComparativaDosCuotas comparativa={comparativa} cuotasCliente={cuotasCliente} />
+            </FocoTutorial>
             <DiagnosticoOperativo alerta={alerta} />
           </div>
 
@@ -754,6 +781,8 @@ export default function Ficha({
               onCambiarSeguimiento={onCambiarSeguimiento}
               onVerPerfil={onVerPerfil}
               guionSugerido={guionSugerido}
+              guiaMvp={guiaMvp}
+              onCerrarGuia={onCerrarGuia}
             />
           </div>
         </div>
