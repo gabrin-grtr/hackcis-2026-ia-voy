@@ -37,11 +37,11 @@ export async function subirArchivo(archivo) {
   return { ...datos, enLinea: true }
 }
 
-export async function preguntarACompa(texto) {
+export async function preguntarACompa(texto, historial = [], resumenCartera = null) {
   return pedir('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ texto }),
+    body: JSON.stringify({ texto, historial, resumenCartera }),
   })
 }
 

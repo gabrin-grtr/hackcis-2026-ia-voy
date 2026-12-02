@@ -1057,7 +1057,7 @@ export default function App() {
           />
         )}
       </AnimatePresence>
-      <ChatCompa abierto={chatAbierto} onCerrar={() => setChatAbierto(false)} enLinea={datos.enLinea} modo={datos.modo_agente} iaBloqueada={datos.ia_bloqueada_por_datos_reales} />
+      <ChatCompa abierto={chatAbierto} onCerrar={() => setChatAbierto(false)} enLinea={datos.enLinea} modo={datos.modo_agente} iaBloqueada={datos.ia_bloqueada_por_datos_reales} resumenCartera={datos.resumen} />
     </>
   )
 }

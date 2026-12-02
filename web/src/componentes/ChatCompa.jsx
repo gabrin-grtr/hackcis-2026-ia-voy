@@ -4,7 +4,7 @@ import { preguntarACompa } from '../api.js'
 import Mascota from './Mascota.jsx'
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 
-const SUGERENCIAS = ['¿A quién llamo primero hoy?', '¿Quiénes vencen mañana?', '¿Cómo evitamos que caigan en mora?', 'Resumen de la cartera', 'Simula cupo 25%']
+const SUGERENCIAS = ['¿Qué resultados logra Compa?', '¿Cómo evitamos que caigan en mora?', '¿Cómo funciona con Lizzo+?', 'Resumen de la cartera', '¿A quién llamo primero hoy?']
 
 function Burbuja({ rol, texto }) {
   const esCompa = rol === 'compa'
@@ -24,9 +24,9 @@ function Burbuja({ rol, texto }) {
   )
 }
 
-export default function ChatCompa({ abierto, onCerrar, enLinea, modo, iaBloqueada }) {
+export default function ChatCompa({ abierto, onCerrar, enLinea, modo, iaBloqueada, resumenCartera = null }) {
   const [mensajes, setMensajes] = useState([
-    { rol: 'compa', texto: 'Hola, soy Compa. Pregúntame a quién llamar, por qué un contrato está en alerta o qué pasa si cambiamos una regla.' },
+    { rol: 'compa', texto: 'Hola, soy Compa. Pregúntame por los resultados del modelo, los hallazgos de negocio, Lizzo+ o el resumen de la cartera.' },
   ])
   const [texto, setTexto] = useState('')
   const [pensando, setPensando] = useState(false)
@@ -56,19 +56,22 @@ export default function ChatCompa({ abierto, onCerrar, enLinea, modo, iaBloquead
   async function enviar(pregunta) {
     const limpio = pregunta.trim()
     if (!limpio || pensando) return
+    const historialPrevio = mensajes.slice(-6)
     setMensajes((m) => [...m, { rol: 'yo', texto: limpio }])
     setTexto('')
-    if (!enLinea) {
-      setMensajes((m) => [...m, { rol: 'compa', texto: 'Para conversar conmigo hay que encender la API: uvicorn src.api.servidor:app --port 8010' }])
-      return
-    }
     setPensando(true)
     try {
-      const r = await preguntarACompa(limpio)
+      const r = await preguntarACompa(limpio, historialPrevio, resumenCartera)
       setModoActual(r.modo)
       setMensajes((m) => [...m, { rol: 'compa', texto: r.respuesta }])
-    } catch (error) {
-      setMensajes((m) => [...m, { rol: 'compa', texto: `No pude responder: ${error.message}` }])
+    } catch {
+      setMensajes((m) => [
+        ...m,
+        {
+          rol: 'compa',
+          texto: 'No pude conectar con el servicio de chat ahora mismo. Si estás en local, enciende la API (`uvicorn src.api.servidor:app --port 8010`) o despliega en Netlify con `GEMINI_API_KEY`.',
+        },
+      ])
     } finally {
       setPensando(false)
     }
@@ -91,7 +94,7 @@ export default function ChatCompa({ abierto, onCerrar, enLinea, modo, iaBloquead
               <Mascota estado={pensando ? 'pensando' : respondio ? 'idea' : 'tranquilo'} tamano={44} />
               <div>
               <p className="font-display text-lg font-semibold">Compa</p>
-              <p className="text-xs text-niebla">{!enLinea ? 'Sin conexión a la API' : (modoActual ?? modo) === 'IA' ? 'IA conectada a la cartera' : iaBloqueada ? 'Modo local: datos reales protegidos' : 'Modo local (sin clave de IA)'}</p>
+              <p className="text-xs text-niebla">{(modoActual ?? modo) === 'IA' ? 'IA conectada' : !enLinea ? 'Asistente en línea listo' : iaBloqueada ? 'Modo local: datos reales protegidos' : 'Modo local (sin clave de IA)'}</p>
               </div>
             </div>
             <button onClick={onCerrar} className="rounded-full px-3 py-1 text-sm text-niebla hover:bg-fondo hover:text-tinta">Cerrar</button>
