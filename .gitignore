@@ -11,6 +11,8 @@ millennium_gps/
 *.xlsx
 *.xls
 *.csv
+!predicciones/
+!predicciones/*.csv
 *.parquet
 *.feather
 

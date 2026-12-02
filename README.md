@@ -1,6 +1,6 @@
 # Compa — Copiloto de cobranza preventiva para Lizzo (Millennium)
 
-**Compa** es el copiloto de cobranza preventiva integrado en el ecosistema de **Lizzo** para **Millennium** (Hack[CIS] UNI 2026). Combina el historial de pagos con la actividad diaria agregada del vehículo para anticipar qué contratos caerán en atraso de `7` o más días en las próximas dos semanas y definir qué acción preventiva ejecutar antes del vencimiento.
+**Compa** es el copiloto de cobranza preventiva integrado en el ecosistema de **Lizzo** y **Lima Bikes** para **Millennium** (Hack[CIS] UNI 2026). Combina el historial de pagos con la actividad diaria agregada del vehículo para anticipar qué contratos caerán en atraso de `7` o más días en las próximas dos semanas y definir qué acción preventiva ejecutar antes del vencimiento.
 
 ---
 
@@ -27,6 +27,7 @@ En la validación ciega sobre las últimas dos semanas observables (`994` cuotas
 
 | Qué revisar | Dónde encontrarlo |
 | :--- | :--- |
+| **Entregables oficiales de predicción (`CSV`)** | [predicciones_contrato.csv](predicciones/predicciones_contrato.csv) (`492` contratos) y [predicciones_cuota.csv](predicciones/predicciones_cuota.csv) (`702` cuotas) |
 | **Análisis interpretable y hallazgos de negocio** | [Guía de análisis e interpretación](docs/01_ANALISIS_E_INTERPRETACION.md) y reportes por dominio en [analisis-data/resultados/](analisis-data/resultados/README.md) |
 | **Impacto financiero y comparativa frente al baseline** | [Impacto de negocio y presentación](docs/02_IMPACTO_NEGOCIO_Y_PRESENTACION.md) |
 | **Reproducibilidad de predicciones (`Entregable 1` y `2`)** | Scripts de modelado en [analisis-data/04-entrenamiento-eval/](analisis-data/04-entrenamiento-eval/) y motor productivo en [src/pipeline_ia/](src/pipeline_ia/) |
@@ -48,6 +49,7 @@ En la validación ciega sobre las últimas dos semanas observables (`994` cuotas
 
 ## 4. Organización del repositorio
 
+* `predicciones/`: entregables oficiales solicitados (`predicciones_contrato.csv` y `predicciones_cuota.csv`).
 * `docs/`: documentación consolidada para evaluación (`01` a `04`).
 * `analisis-data/`: scripts modulares de análisis (`01` a `05`) y reportes temáticos desacoplados (`resultados/01..06`).
 * `src/pipeline_ia/`: generación y exportación reproducible de predicciones y entregables.
