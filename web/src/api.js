@@ -157,9 +157,19 @@ function resumenLocal(registros, origen) {
   }
 }
 
+// La API responde con lista vacía (o datos de demostración) cuando en esta computadora no están los
+// CSV del pipeline. En ese caso se usan los JSON exportados en public/, que traen las predicciones
+// reales: así el panel nunca muestra ceros por faltar un archivo local.
+function conDatosReales(datos) {
+  const vacio = !datos?.registros?.length
+  const demo = /demostraci|vac[ií]o/i.test(String(datos?.origen ?? ''))
+  if (vacio || demo) throw new Error('La API no tiene los datos reales en esta computadora')
+  return datos
+}
+
 export async function obtenerEntregable() {
   try {
-    const datos = await pedir('/api/entregable')
+    const datos = conDatosReales(await pedir('/api/entregable'))
     return { ...datos, enLinea: true }
   } catch {
     try {
@@ -205,7 +215,7 @@ export function csvDesdeRegistros(registros) {
 
 export async function obtenerEntregableCuotas() {
   try {
-    const datos = await pedir('/api/entregable-cuotas')
+    const datos = conDatosReales(await pedir('/api/entregable-cuotas'))
     return { ...datos, enLinea: true }
   } catch {
     try {
@@ -243,7 +253,7 @@ export function csvDesdeRegistrosCuotas(registros) {
 
 export async function obtenerPrevencionCuotas() {
   try {
-    const datos = await pedir('/api/prevencion-cuotas')
+    const datos = conDatosReales(await pedir('/api/prevencion-cuotas'))
     return { ...datos, enLinea: true }
   } catch {
     try {
