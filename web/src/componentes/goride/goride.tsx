@@ -7,7 +7,37 @@ import { AnimatePresence, LazyMotion, MotionConfig, animate, domMax, m, type Mot
 import { cn } from '../../lib/cn.js'
 import caraCompa from '../../assets/compa/principal.webp'
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
-import { ArrowUpRight, BatteryFull, Bike, Car, CarFront, Check, ChevronRight, Flag, LoaderCircle, MapPin, Menu, MessageCircle, Navigation, Phone, Share2, ShieldCheck, Signal, Star, Wifi, X } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Award,
+  BarChart3,
+  BatteryCharging,
+  BatteryFull,
+  Bike,
+  Car,
+  CarFront,
+  Check,
+  ChevronRight,
+  ClipboardList,
+  Flag,
+  Gauge,
+  LoaderCircle,
+  MapPin,
+  Menu,
+  MessageCircle,
+  Navigation,
+  Phone,
+  Radar,
+  Share2,
+  ShieldCheck,
+  Signal,
+  Smartphone,
+  Star,
+  TrendingUp,
+  User,
+  Wifi,
+  X,
+} from 'lucide-react'
 
 // ---------- config.ts ----------
 /**
@@ -43,6 +73,8 @@ const THEME = {
 
 /** A text link. */
 export interface GorideLink {
+  /** Optional section id to render matching navigation icon. */
+  id?: string
   /** Visible label. */
   label: string
   /** Link target. */
@@ -1258,14 +1290,8 @@ const PhoneLens = ({
   )
 
   // Vars
-  const planning = status === 'idle' || status === 'finding'
-  const riding = status === 'trip' || status === 'dropped'
+  const [tab, setTab] = useState<'ruta' | 'vehiculo' | 'perfil'>('ruta')
   const firstName = DRIVER.name.split(' ')[0]
-
-  const fareFor = (index: number) => (trip ? money.format(trip.fare * RIDES[index].price) : null)
-
-  const eta = etas[ride] ?? 1
-  const pinChip = planning ? `${eta} min` : status === 'arrived' ? 'Aquí' : `${minutes} min`
 
   return (
     <div className='gr-phone relative'>
@@ -1277,13 +1303,6 @@ const PhoneLens = ({
               {plan}
             </div>
 
-            <GorideRouteLayer
-              previewRef={previewRef}
-              routeRef={routeRef}
-              scale='lens'
-              className='absolute inset-0 size-full overflow-visible'
-            />
-
             {Array.from({ length: CARS.count }, (_, index) => (
               <div
                 key={index}
@@ -1291,30 +1310,28 @@ const PhoneLens = ({
                   carRefs.current[index] = el
                 }}
                 className='absolute top-0 left-0 will-change-transform'
- >
+              >
                 <VehicleIcon kind={RIDES[index % RIDES.length].id} length={24} className='gr-lens-car' />
               </div>
             ))}
 
-            {/* The pickup pin, with the wait for the chosen ride above it */}
-            {!riding && (
-              <div className='absolute left-1/2' style={{ top: `${LENS.pinY * 100}%` }}>
-                <span className='gr-pin-shadow absolute top-0 left-0 h-[6px] w-[16px] -translate-x-1/2 -translate-y-1/2 rounded-full' />
-                <div className='absolute bottom-0 left-0 flex -translate-x-1/2 flex-col items-center'>
-                  <span className='bg-gr-ink mb-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap text-white'>
-                    {pinChip}
-                  </span>
-                  <span className='bg-gr-accent border-gr-ink grid size-[18px] place-items-center rounded-full border-[2.5px]'>
-                    <span className='bg-gr-ink size-[5px] rounded-full' />
-                  </span>
-                  <span className='bg-gr-ink h-[10px] w-[2px] rounded-full' />
-                </div>
+            {/* Active vehicle telemetry pin in the center of the route monitor */}
+            <div className='absolute left-1/2' style={{ top: `${LENS.pinY * 100}%` }}>
+              <span className='gr-pin-shadow absolute top-0 left-0 h-[6px] w-[16px] -translate-x-1/2 -translate-y-1/2 rounded-full' />
+              <div className='absolute bottom-0 left-0 flex -translate-x-1/2 flex-col items-center'>
+                <span className='bg-gr-ink mb-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-semibold whitespace-nowrap text-white'>
+                  {DRIVER.plate} · En ruta
+                </span>
+                <span className='bg-gr-accent border-gr-ink grid size-[18px] place-items-center rounded-full border-[2.5px]'>
+                  <span className='bg-gr-ink size-[5px] rounded-full' />
+                </span>
+                <span className='bg-gr-ink h-[10px] w-[2px] rounded-full' />
               </div>
-            )}
+            </div>
           </div>
 
-          {/* The app's header fades the map out behind the status bar and search, as in the app */}
-          <span aria-hidden className='gr-screen-top pointer-events-none absolute inset-x-0 top-0 z-10 h-[150px]' />
+          {/* The app's header fades the map out behind the status bar and route monitor */}
+          <span aria-hidden className='gr-screen-top pointer-events-none absolute inset-x-0 top-0 z-10 h-[155px]' />
 
           <div className='text-gr-ink pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 pt-[11px] text-[11px] font-semibold'>
             <span>9:41</span>
@@ -1332,207 +1349,148 @@ const PhoneLens = ({
                 <GorideLogoMark className='size-[18px]' />
                 {BRAND.name}
               </span>
-              <span className='gr-avatar grid size-6 place-items-center rounded-full text-[9px] font-bold'>Tú</span>
+              <span className='inline-flex items-center gap-1 rounded-full bg-[#E8F5EE] px-2 py-0.5 text-[9.5px] font-bold text-[#067647]'>
+                <span className='size-1.5 rounded-full bg-[#067647]' />
+                GPS activo
+              </span>
             </div>
             <div className='gr-search mt-2 rounded-[12px] px-3 py-2'>
-              <span className='flex items-center gap-2'>
-                <MapPin aria-hidden className='size-3.5 shrink-0' />
-                <span className='min-w-0'>
-                  <span className='text-gr-grey block text-[9.5px] leading-tight'>Recojo</span>
-                  <AnimatePresence mode='popLayout' initial={false}>
-                    <m.span
-                      key={district}
-                      initial={{ opacity: 0, transform: 'translateY(6px)' }}
-                      animate={{ opacity: 1, transform: 'translateY(0px)' }}
-                      exit={{ opacity: 0, transform: 'translateY(-6px)' }}
-                      transition={{ duration: 0.25, ease: EASE_OUT }}
-                      className='block truncate text-[12.5px] leading-tight font-semibold'
- >
-                      {district}
-                    </m.span>
-                  </AnimatePresence>
+              <span className='flex items-center justify-between gap-2'>
+                <span className='flex min-w-0 items-center gap-2'>
+                  <MapPin aria-hidden className='size-3.5 shrink-0' />
+                  <span className='min-w-0'>
+                    <span className='text-gr-grey block text-[9.5px] leading-tight'>Recorrido actual</span>
+                    <AnimatePresence mode='popLayout' initial={false}>
+                      <m.span
+                        key={district}
+                        initial={{ opacity: 0, transform: 'translateY(6px)' }}
+                        animate={{ opacity: 1, transform: 'translateY(0px)' }}
+                        exit={{ opacity: 0, transform: 'translateY(-6px)' }}
+                        transition={{ duration: 0.25, ease: EASE_OUT }}
+                        className='block truncate text-[12px] leading-tight font-semibold'
+                      >
+                        {district}
+                      </m.span>
+                    </AnimatePresence>
+                  </span>
                 </span>
+                <span className='text-gr-grey shrink-0 text-[10px] font-semibold'>142 km hoy</span>
               </span>
-              <span className='border-gr-line mt-1.5 flex items-center gap-2 border-t pt-1.5'>
-                <Flag aria-hidden className='size-3.5 shrink-0' />
-                <span className={cn('truncate text-[11.5px]', trip ? 'font-semibold' : 'text-gr-grey')}>
-                  {trip ? trip.name : 'Toca la ciudad para elegir destino'}
+              <span className='border-gr-line mt-1.5 flex items-center justify-between gap-2 border-t pt-1.5'>
+                <span className='flex items-center gap-1.5 text-[11px] font-semibold text-gr-ink'>
+                  <TrendingUp aria-hidden className='size-3.5 shrink-0 text-[#067647]' />
+                  Yango hoy: S/ 148.00
                 </span>
+                <span className='text-gr-grey text-[10px] font-medium'>11 viajes</span>
               </span>
             </div>
           </div>
 
-          {/* The sheet: choose and book, then the driver on their way, then the trip */}
-          <div
-            onPointerDown={holdStill}
-            className='gr-sheet absolute inset-x-0 bottom-0 z-10 flex min-h-[33%] flex-col rounded-t-[22px] px-3.5 pt-2 pb-3'
- >
+          {/* Bottom sheet: route + Yango entries, vehicle metrics, and driver profile */}
+          <div className='gr-sheet absolute inset-x-0 bottom-0 z-10 flex max-h-[45%] min-h-[34%] flex-col overflow-y-auto rounded-t-[22px] px-3.5 pt-2 pb-3'>
             <span className='bg-gr-ink/15 mx-auto mb-2 block h-1 w-8 shrink-0 rounded-full' />
 
-            <AnimatePresence mode='wait' initial={false}>
-              {planning && (
-                <m.div key='plan' {...sheet} className='flex min-h-0 flex-1 flex-col'>
-                  <div className='flex items-baseline justify-between gap-2'>
-                    <p className='truncate text-[13px] leading-tight font-semibold'>
-                      {trip ? `Viaje a ${trip.name}` : 'Elige tu viaje'}
-                    </p>
-                    <span className='text-gr-grey shrink-0 text-[10.5px]'>
-                      {trip ? `${trip.minutes} min de viaje` : nearby > 0 ? `${nearby} cerca` : `el más cercano a ${eta} min`}
-                    </span>
-                  </div>
-                  <div role='radiogroup' aria-label='Tipo de viaje' className='mt-2 grid grid-cols-3 gap-1.5'>
-                    {RIDES.map((item, index) => {
-                      const Icon = ICONS[item.id as keyof typeof ICONS] ?? CarFront
+            <div className='grid grid-cols-3 gap-1 rounded-[11px] bg-gr-ink/5 p-1' role='tablist' aria-label='Panel del conductor'>
+              {[
+                { id: 'ruta', label: 'Recorrido', Icon: Navigation },
+                { id: 'vehiculo', label: 'Vehículo', Icon: Gauge },
+                { id: 'perfil', label: 'Perfil', Icon: User },
+              ].map(({ id, label, Icon }) => {
+                const activo = tab === id
+                return (
+                  <button
+                    key={id}
+                    type='button'
+                    role='tab'
+                    aria-selected={activo}
+                    onClick={() => setTab(id as 'ruta' | 'vehiculo' | 'perfil')}
+                    className={cn(
+                      'gr-focus flex cursor-pointer items-center justify-center gap-1 rounded-[8px] py-1.5 text-[10.5px] font-semibold transition-colors',
+                      activo ? 'bg-white text-gr-ink shadow-xs' : 'text-gr-grey hover:text-gr-ink'
+                    )}
+                  >
+                    <Icon aria-hidden className='size-3' />
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
 
-                      return (
-                        <button
-                          key={item.id}
-                          type='button'
-                          role='radio'
-                          aria-checked={index === ride}
-                          disabled={status === 'finding'}
-                          onClick={() => onRide(index)}
-                          className={cn(
-                            'gr-focus flex cursor-pointer flex-col items-center rounded-[12px] border py-1.5 transition-colors duration-200',
-                            index === ride ? 'border-gr-ink bg-gr-accent/10' : 'border-gr-line hover:border-gr-ink/30'
-                          )}
- >
-                          <Icon aria-hidden className='size-4' />
-                          <span className='mt-0.5 text-[11px] font-semibold'>{item.label}</span>
-                          <span className='text-gr-grey text-[10px]'>
-                            {fareFor(index) ? `${fareFor(index)} · ${etas[index] ?? 1}m` : `${etas[index] ?? 1} min`}
-                          </span>
-                        </button>
-                      )
-                    })}
+            <AnimatePresence mode='wait' initial={false}>
+              {tab === 'ruta' && (
+                <m.div key='ruta' {...sheet} className='mt-2.5 flex min-h-0 flex-1 flex-col gap-2'>
+                  <div className='rounded-[12px] bg-[#0B1FA0] px-3 py-2 text-white'>
+                    <div className='flex items-baseline justify-between gap-2'>
+                      <span className='text-[10px] text-white/75'>Meta diaria de ruta</span>
+                      <span className='text-[10px] font-semibold text-[#85C8FF]'>82 %</span>
+                    </div>
+                    <p className='mt-0.5 text-[13.5px] font-bold'>
+                      S/ 148 <span className='text-[10.5px] font-medium text-white/75'>de S/ 180</span>
+                    </p>
+                    <div className='mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/20'>
+                      <span className='block h-full w-[82%] rounded-full bg-[#F6B51E]' />
+                    </div>
                   </div>
-                  <div className='border-gr-line mt-2 flex items-center gap-2 border-t pt-2 text-[11px]'>
-                    <span className='gr-pay-mark flex h-5 shrink-0 items-center gap-px rounded-[5px] px-1.5 text-[9px] font-semibold'>
-                      Yape
-                    </span>
-                    <span className='text-gr-grey min-w-0 flex-1 truncate'>{PAYMENT.note}</span>
-                    <ChevronRight aria-hidden className='text-gr-grey size-3.5' />
+
+                  <div className='flex items-center justify-between rounded-[11px] border border-gr-line px-2.5 py-2 text-[10.5px]'>
+                    <span className='font-semibold text-gr-ink'>Último ingreso Yango</span>
+                    <span className='font-bold text-[#067647]'>+ S/ 16.50 · hace 8 min</span>
                   </div>
-                  <HoldToBook
-                    label={status === 'finding' ? 'Buscando conductor' : `Mantén para pedir ${RIDES[ride].label}`}
-                    kind={RIDES[ride].id}
-                    busy={status === 'finding'}
-                    onBook={onBook}
-                  />
+
+                  <p className='text-[10px] leading-snug text-gr-grey'>
+                    Guía Compa: mayor demanda entre 18:00 y 21:00 por Miraflores y Surco.
+                  </p>
                 </m.div>
               )}
 
-              {(status === 'coming' || status === 'arrived') && (
-                <m.div key='driver' {...sheet} className='flex min-h-0 flex-1 flex-col'>
-                  <div className='flex items-center gap-2.5'>
-                    <span className='gr-avatar grid size-9 shrink-0 place-items-center rounded-full text-[11px] font-bold'>
+              {tab === 'vehiculo' && (
+                <m.div key='vehiculo' {...sheet} className='mt-2.5 flex min-h-0 flex-1 flex-col gap-2'>
+                  <div className='grid grid-cols-3 gap-1.5 text-center'>
+                    <div className='rounded-[11px] border border-gr-line px-1.5 py-2'>
+                      <BatteryCharging aria-hidden className='mx-auto size-3.5 text-[#067647]' />
+                      <p className='mt-1 text-[11px] font-bold text-gr-ink'>12.6 V</p>
+                      <p className='text-[9px] text-gr-grey'>Batería</p>
+                    </div>
+                    <div className='rounded-[11px] border border-gr-line px-1.5 py-2'>
+                      <Gauge aria-hidden className='mx-auto size-3.5 text-[#0B1FA0]' />
+                      <p className='mt-1 text-[11px] font-bold text-gr-ink'>142 km</p>
+                      <p className='text-[9px] text-gr-grey'>Hoy</p>
+                    </div>
+                    <div className='rounded-[11px] border border-gr-line px-1.5 py-2'>
+                      <Signal aria-hidden className='mx-auto size-3.5 text-[#067647]' />
+                      <p className='mt-1 text-[11px] font-bold text-gr-ink'>Óptima</p>
+                      <p className='text-[9px] text-gr-grey'>Señal GPS</p>
+                    </div>
+                  </div>
+                  <div className='rounded-[11px] bg-[#E8F5EE] px-2.5 py-2 text-[10.5px] leading-snug text-[#067647]'>
+                    Unidad estable y sin alertas de voltaje. Sin mantenimientos pendientes esta semana.
+                  </div>
+                </m.div>
+              )}
+
+              {tab === 'perfil' && (
+                <m.div key='perfil' {...sheet} className='mt-2.5 flex min-h-0 flex-1 flex-col gap-2'>
+                  <div className='flex items-center gap-2.5 rounded-[11px] border border-gr-line px-2.5 py-2'>
+                    <span className='gr-avatar grid size-8 shrink-0 place-items-center rounded-full text-[10.5px] font-bold'>
                       {DRIVER.initials}
                     </span>
-                    <span className='min-w-0 flex-1'>
-                      <span className='block truncate text-[12.5px] font-semibold'>{DRIVER.name}</span>
-                      <span className='text-gr-grey flex items-center gap-1 text-[10px] whitespace-nowrap'>
-                        <Star aria-hidden className='fill-gr-accent text-gr-accent size-3' />
-                        {DRIVER.rating} · {DRIVER.trips}
-                      </span>
-                    </span>
-                    <span className='text-right leading-tight'>
-                      <span className='gr-plate block rounded-[5px] px-1.5 py-0.5 text-[9.5px] font-bold tracking-[0.04em]'>
-                        {DRIVER.plate}
-                      </span>
-                      <span className='text-gr-grey mt-0.5 block text-[9.5px]'>{RIDES[ride].vehicle}</span>
+                    <div className='min-w-0 flex-1'>
+                      <p className='truncate text-[11.5px] font-bold text-gr-ink'>{DRIVER.name}</p>
+                      <p className='text-[9.5px] text-gr-grey'>
+                        Placa {DRIVER.plate} · Lizzo+ Top
+                      </p>
+                    </div>
+                    <span className='rounded-full bg-[#FEF6E7] px-2 py-0.5 text-[9.5px] font-bold text-[#B54708]'>
+                      Al día
                     </span>
                   </div>
-
-                  <div className='mt-2.5 flex items-end justify-between'>
-                    <p className='text-[17px] leading-none font-semibold tracking-[-0.02em]'>
-                      {status === 'arrived' ? 'Tu conductor llegó' : `Llega en ${minutes} min`}
-                    </p>
-                    <span className='gr-pin-code rounded-[7px] px-2 py-1 text-[10px] font-semibold'>
-                      PIN <b className='tracking-[0.12em]'>{DRIVER.pin}</b>
-                    </span>
+                  <div className='flex items-center justify-between rounded-[11px] bg-gr-ink/5 px-2.5 py-2 text-[10.5px]'>
+                    <span className='text-gr-grey'>Cuota semanal · sábado</span>
+                    <span className='font-bold text-gr-ink'>S/ 285 · 18 puntuales</span>
                   </div>
-
-                  <TripBar progress={progress} kind={RIDES[ride].id} />
-
-                  <div className='mt-auto grid grid-cols-4 gap-1.5'>
-                    {ACTIONS.map(action => (
-                      <span
-                        key={action.label}
-                        className='gr-action flex flex-col items-center gap-0.5 rounded-[10px] py-1.5'
- >
-                        <action.Icon
-                          aria-hidden
-                          className={cn('size-3.5', action.label === 'Seguridad' && 'text-[#D9483B]')}
-                        />
-                        <span className='text-[9.5px] font-medium'>{action.label}</span>
-                      </span>
-                    ))}
-                  </div>
-                </m.div>
-              )}
-
-              {status === 'trip' && (
-                <m.div key='trip' {...sheet} className='flex min-h-0 flex-1 flex-col'>
-                  <span className='text-gr-grey flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.06em] uppercase'>
-                    <Navigation aria-hidden className='text-gr-ink size-3' />
-                    En viaje
-                  </span>
-                  <p className='mt-1.5 text-[17px] leading-none font-semibold tracking-[-0.02em]'>
-                    {minutes} min a {trip?.name}
+                  <p className='text-[10px] leading-snug text-gr-grey'>
+                    {firstName}, vas al día en tu ciclo: 1 cuota más para mantener Top.
                   </p>
-
-                  <TripBar progress={progress} kind={RIDES[ride].id} flag />
-                  <div className='text-gr-grey mt-1 flex justify-between text-[9.5px]'>
-                    <span>{district}</span>
-                    <span>{trip?.name}</span>
-                  </div>
-
-                  <div className='border-gr-line mt-2 flex items-center gap-2 border-t pt-2 text-[11px]'>
-                    <span className='gr-pay-mark flex h-5 shrink-0 items-center gap-px rounded-[5px] px-1.5 text-[9px] font-semibold'>
-                      Yape
-                    </span>
-                    <span className='min-w-0 flex-1 truncate font-semibold'>{fareFor(ride)}</span>
-                    <span className='text-gr-grey'>
-                      {firstName} · {RIDES[ride].vehicle}
-                    </span>
-                  </div>
-
-                  <div className='mt-auto grid grid-cols-2 gap-1.5'>
-                    {ACTIONS.slice(2).map(action => (
-                      <span
-                        key={action.label}
-                        className='gr-action flex items-center justify-center gap-1.5 rounded-[10px] py-2'
- >
-                        <action.Icon
-                          aria-hidden
-                          className={cn('size-3.5', action.label === 'Seguridad' && 'text-[#D9483B]')}
-                        />
-                        <span className='text-[10.5px] font-semibold'>
-                          {action.label === 'Compartir' ? 'Compartir viaje' : 'Seguridad'}
-                        </span>
-                      </span>
-                    ))}
-                  </div>
-                </m.div>
-              )}
-
-              {status === 'dropped' && (
-                <m.div key='dropped' {...sheet} className='flex min-h-0 flex-1 flex-col items-center text-center'>
-                  <m.span
-                    initial={{ transform: 'scale(0.5)' }}
-                    animate={{ transform: 'scale(1)' }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 16 }}
-                    className='bg-gr-accent grid size-9 place-items-center rounded-full'
- >
-                    <Check aria-hidden className='size-4.5' strokeWidth={3} />
-                  </m.span>
-                  <p className='mt-2 text-[16px] leading-tight font-semibold tracking-[-0.02em]'>
-                    Llegaste a {trip?.name}
-                  </p>
-                  <p className='text-gr-grey mt-0.5 text-[10.5px]'>
-                    Pagaste {fareFor(ride)} con {PAYMENT.method}. Gracias por viajar
-                  </p>
-                  <RateDriver name={firstName} />
                 </m.div>
               )}
             </AnimatePresence>
@@ -1963,11 +1921,8 @@ const CityStage = ({ reduceMotion, start }: CityStageProps) => {
   return (
     <div
       ref={stageRef}
-      onClick={handleTap}
-      onPointerMove={handlePointer}
-      onPointerLeave={handleLeave}
       className='absolute inset-0'
- >
+    >
       {city && (
         <>
           {/* The city draws itself outward from the phone, after the screen has come on */}
@@ -1978,7 +1933,7 @@ const CityStage = ({ reduceMotion, start }: CityStageProps) => {
             animate={{ '--gr-reveal': '170%' }}
             transition={{ duration: reduceMotion ? 0 : 1.8, delay: reduceMotion ? 0 : start, ease: EASE_OUT }}
             className='gr-reveal pointer-events-none absolute inset-0'
- >
+          >
             <div className='gr-plan absolute inset-0'>
               {plan}
 
@@ -1988,48 +1943,14 @@ const CityStage = ({ reduceMotion, start }: CityStageProps) => {
                   style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%` }}
                   className={cn(
                     'gr-district font-gr-display absolute -translate-x-1/2 -translate-y-1/2 font-semibold whitespace-nowrap',
-                    item.name === reading.district && 'gr-district-on',
-                    item.name === hover && item.name !== reading.district && 'gr-district-hover'
+                    item.name === reading.district && 'gr-district-on'
                   )}
- >
+                >
                   {item.name}
                 </span>
               ))}
-
-              <GorideRouteLayer
-                previewRef={pagePreviewRef}
-                routeRef={pageRouteRef}
-                className='absolute inset-0 size-full overflow-visible'
-              />
             </div>
           </m.div>
-
-          {/* The drop-off flag, with the trip's fare and time */}
-          <AnimatePresence>
-            {dropPoint && trip && (
-              <m.div
-                key={`${dropoff?.i}:${dropoff?.j}`}
-                initial={{ opacity: 0, transform: 'translateY(-16px) scale(0.8)' }}
-                animate={{ opacity: 1, transform: 'translateY(0px) scale(1)' }}
-                exit={{ opacity: 0, transform: 'translateY(0px) scale(0.8)' }}
-                transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-                style={{ left: dropPoint.x, top: dropPoint.y }}
-                className='pointer-events-none absolute z-10'
- >
-                <span className='gr-flag absolute bottom-[18px] left-0 flex -translate-x-1/2 items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5 text-[12.5px] font-semibold whitespace-nowrap'>
-                  <span className='bg-gr-ink grid size-6 place-items-center rounded-full text-white'>
-                    <Flag aria-hidden className='size-3' />
-                  </span>
-                  {trip.name}
-                  <span className='text-gr-grey font-medium'>
-                    {money.format(trip.fare * RIDES[ride].price)} · {trip.minutes} min
-                  </span>
-                </span>
-                <span className='gr-flag-stem absolute bottom-0 left-0 h-[18px] w-[2px] -translate-x-1/2' />
-                <span className='bg-gr-ink absolute top-0 left-0 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full' />
-              </m.div>
-            )}
-          </AnimatePresence>
 
           {/* Your car, the only one the page shows, once it is on its way */}
           <div
@@ -2041,20 +1962,6 @@ const CityStage = ({ reduceMotion, start }: CityStageProps) => {
             )}
  >
             <VehicleIcon kind={RIDES[ride].id} length={26} className='gr-lens-car' />
-          </div>
-
-          <div
-            ref={cursorRef}
-            aria-hidden
-            className={cn(
-              'pointer-events-none absolute top-0 left-0 z-10 opacity-0 transition-opacity duration-200',
-              status !== 'idle' && 'invisible'
-            )}
- >
-            <span className='gr-cursor-ring absolute top-0 left-0 size-7 -translate-x-1/2 -translate-y-1/2 rounded-full' />
-            <span className='gr-cursor-tag absolute top-4 left-4 rounded-full px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap'>
-              Ir a {hover}
-            </span>
           </div>
 
           {/* The phone stays where it is; the drop-in runs on an inner wrapper so it never moves the view */}
@@ -2404,17 +2311,17 @@ const HeroCopy = ({ reduceMotion, start }: HeroCopyProps) => {
             />
           ))}
         </span>
-        <span className='leading-tight'>
+        <a href='#vista-resultados' className='group leading-tight transition-opacity hover:opacity-80'>
           <span className='flex items-center gap-1.5'>
-            <span className='text-gr-ink text-[15px] font-bold'>{COPY.rating}</span>
+            <span className='text-gr-ink text-[15px] font-bold group-hover:underline'>{COPY.rating}</span>
           </span>
           <span className='text-gr-ink/60 text-[12.5px] whitespace-nowrap'>{COPY.ratingNote}</span>
-        </span>
+        </a>
         <span aria-hidden className='bg-gr-ink/10 hidden h-8 w-px sm:block' />
-        <span className='hidden leading-tight whitespace-nowrap sm:block'>
-          <span className='text-gr-ink block text-[15px] font-bold'>{COPY.stat.value}</span>
+        <a href='#vista-casos' className='group hidden leading-tight whitespace-nowrap transition-opacity hover:opacity-80 sm:block'>
+          <span className='text-gr-ink block text-[15px] font-bold group-hover:underline'>{COPY.stat.value}</span>
           <span className='text-gr-ink/60 text-[12.5px]'>{COPY.stat.label}</span>
-        </span>
+        </a>
       </m.div>
     </div>
   )
@@ -2673,37 +2580,52 @@ const Navbar = () => {
             <span className='font-gr-display text-[20px] font-bold tracking-[-0.03em]'>{BRAND.name}</span>
           </a>
 
-          {/* A soft highlight slides to the link under the pointer; the current page keeps a yellow dot */}
+          {/* Homogenized section links matching the main dashboard bar */}
           <ul
             onPointerLeave={() => setHovered(null)}
-            className='absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 lg:flex'
- >
-            {NAV.links.map((link, index) => (
-              <li key={link.label} className='relative'>
-                {hovered === index && (
-                  <m.span
-                    layoutId='gr-nav-hover'
-                    aria-hidden
-                    transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                    className='gr-nav-hover absolute inset-0 rounded-[10px]'
-                  />
-                )}
-                <a
-                  href={link.href}
-                  aria-current={index === 0 ? 'page' : undefined}
-                  onPointerEnter={() => setHovered(index)}
-                  onFocus={() => setHovered(index)}
-                  onBlur={() => setHovered(null)}
-                  className={cn(
-                    'gr-focus relative flex items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-[14.5px] font-medium transition-colors duration-200',
-                    index === 0 || hovered === index ? 'text-gr-ink' : 'text-gr-ink/60'
+            className='mx-auto hidden items-center gap-0.5 lg:flex'
+          >
+            {NAV.links.map((link, index) => {
+              const Icono =
+                link.id === 'radar'
+                  ? Radar
+                  : link.id === 'casos'
+                    ? ClipboardList
+                    : link.id === 'lizzo'
+                      ? Award
+                      : link.id === 'celular'
+                        ? Smartphone
+                        : link.id === 'prevencion'
+                          ? ShieldCheck
+                          : link.id === 'resultados'
+                            ? BarChart3
+                            : null
+              return (
+                <li key={link.label} className='relative'>
+                  {hovered === index && (
+                    <m.span
+                      layoutId='gr-nav-hover'
+                      aria-hidden
+                      transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                      className='gr-nav-hover absolute inset-0 rounded-[10px]'
+                    />
                   )}
- >
-                  {index === 0 && <span aria-hidden className='bg-gr-accent size-1.5 rounded-full' />}
-                  {link.label}
-                </a>
-              </li>
-            ))}
+                  <a
+                    href={link.href}
+                    onPointerEnter={() => setHovered(index)}
+                    onFocus={() => setHovered(index)}
+                    onBlur={() => setHovered(null)}
+                    className={cn(
+                      'gr-focus relative flex items-center gap-1.5 rounded-[10px] px-2.5 py-2 text-[14px] font-medium whitespace-nowrap transition-colors duration-200',
+                      hovered === index ? 'text-gr-ink' : 'text-gr-ink/65'
+                    )}
+                  >
+                    {Icono && <Icono aria-hidden className='size-3.5 shrink-0 opacity-80' />}
+                    <span>{link.label}</span>
+                  </a>
+                </li>
+              )
+            })}
           </ul>
 
           <div className='ml-auto flex items-center gap-2'>
@@ -3229,24 +3151,24 @@ const BLOCK_CSS = `@layer theme, base, components, utilities;
 }
 
 .gr-root {
-  --gr-phone: min(258px, calc(100vw - 96px));
+  --gr-phone: min(296px, calc(100vw - 64px));
 }
 
 @media (min-width: 768px) {
   .gr-root {
-    --gr-phone: clamp(236px, calc((100dvh - var(--gr-nav) - 140px) * 0.47), 268px);
+    --gr-phone: clamp(276px, calc((100dvh - var(--gr-nav) - 110px) * 0.48), 320px);
   }
 }
 
 @media (min-width: 1024px) {
   .gr-root {
-    --gr-phone: clamp(236px, calc((100dvh - var(--gr-nav) - 110px) * 0.47), 300px);
+    --gr-phone: clamp(290px, calc((100dvh - var(--gr-nav) - 80px) * 0.49), 350px);
   }
 }
 
 @media (min-width: 1800px) {
   .gr-root {
-    --gr-phone: clamp(236px, calc((100dvh - var(--gr-nav) - 110px) * 0.47), 340px);
+    --gr-phone: clamp(320px, calc((100dvh - var(--gr-nav) - 80px) * 0.49), 385px);
   }
 }
 

@@ -129,13 +129,13 @@
     "equipo_sin_lectura": "El equipo GPS no reporta lecturas de batería; conviene revisar la instalación."
   },
   "mensajes_conductor": {
-    "PREVENCION_TEMPRANA": "Hola, ¿cómo vas? Te escribe {firma}. Te recuerdo que tu cuota vence el {fecha}. Puedes pagarla por Yape o en agente. ¡Éxitos en la jornada!",
-    "APOYO_PREVENTIVO": "Hola, te escribe {firma}. Vimos que esta semana estuvo más floja. ¿Todo bien? Si lo necesitas, podemos ver juntos una forma de pagar tu cuota del {fecha} sin que te atrases.",
-    "SEGUIMIENTO_ACUERDO_FRACCIONADO": "Hola, te escribe {firma}. Te recuerdo tu próximo abono del acuerdo para la cuota del {fecha}. Si tienes algún problema, avísanos antes y lo vemos.",
-    "COBRANZA_ACTIVA_PRIORITARIA": "Hola, te escribe {firma}. Tu cuota del {fecha} está pendiente. Necesitamos que nos confirmes hoy qué día la vas a pagar.",
-    "VERIFICACION_OPERATIVA_TALLER": "Hola, te escribe {firma}. Notamos que tu vehículo casi no ha salido estos días. ¿Está en taller o pasó algo? Cuéntanos para ayudarte con tu cuota del {fecha}.",
-    "ALERTA_TECNICA_O_EVASION": "Hola, te escribe {firma}. Estamos revisando el equipo de tu vehículo. ¿Nos confirmas si está funcionando bien? Así evitamos problemas con tu cuota del {fecha}.",
-    "REFINANCIADA_EN_SEGUIMIENTO": "Hola, te escribe {firma}. Te recuerdo tu próxima cuota del nuevo cronograma, que vence el {fecha}.",
+    "PREVENCION_TEMPRANA": "Hola, ¿cómo estás? Te saluda {firma}. Te recordamos con cariño que tu cuota vence el {fecha} y puedes pagarla fácilmente por Yape o en agente. Muchas gracias por tu puntualidad y ¡éxitos en tu ruta!",
+    "APOYO_PREVENTIVO": "Hola, ¿cómo te va? Te saluda {firma}. Notamos que esta semana estuvo más baja en ruta y queremos acompañarte: si lo necesitas, podemos buscar juntos una opción cómoda para tu cuota del {fecha}. Muchas gracias por tu confianza, ¡estamos para ayudarte!",
+    "SEGUIMIENTO_ACUERDO_FRACCIONADO": "Hola, espero que estés teniendo una buena jornada, te saluda {firma}. Te recordamos tu próximo abono del acuerdo para la cuota del {fecha}; si surge algún imprevisto, avísanos antes para ver cómo apoyarte. Muchas gracias por tu compromiso.",
+    "COBRANZA_ACTIVA_PRIORITARIA": "Hola, ¿cómo estás? Te saluda {firma}. Sabemos que pueden surgir imprevistos y queremos ayudarte a ponerte al día con tu cuota del {fecha}: por favor, confírmanos hoy qué día te acomoda pagarla o si necesitas ver opciones. Muchas gracias por respondernos.",
+    "VERIFICACION_OPERATIVA_TALLER": "Hola, ¿todo bien por allá? Te saluda {firma}. Vimos que tu vehículo casi no ha salido estos días y nos preocupamos por ti: ¿está en taller o tuviste algún inconveniente? Cuéntanos para apoyarte con tu cuota del {fecha}. Muchas gracias por avisarnos.",
+    "ALERTA_TECNICA_O_EVASION": "Hola, ¿cómo estás? Te saluda {firma}. Notamos una alerta en el equipo de tu vehículo y queremos cuidar tu herramienta de trabajo: ¿nos confirmas si todo está funcionando bien para evitar problemas con tu cuota del {fecha}? Muchas gracias por tu apoyo.",
+    "REFINANCIADA_EN_SEGUIMIENTO": "Hola, espero que te encuentres muy bien, te saluda {firma}. Te recordamos con anticipación tu próxima cuota del nuevo cronograma, que vence el {fecha}. Muchas gracias por seguir avanzando con nosotros.",
     "ESCALAMIENTO_EJECUCION": "",
     "CUBIERTA_SIN_GESTION": "",
     "OPERACION_NORMAL": ""
