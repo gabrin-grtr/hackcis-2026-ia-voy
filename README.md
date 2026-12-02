@@ -1,6 +1,6 @@
 # Compa — Copiloto de cobranza preventiva para Lizzo (Millennium)
 
-**Compa** es el copiloto de cobranza preventiva integrado en el ecosistema de **Lizzo** para **Millennium** (Hack[CIS] UNI 2026). Transforma la actividad diaria del vehículo y el historial de pagos en alertas tempranas y acuerdos preventivos antes de que el conductor caiga en atraso.
+**Compa** es el copiloto de cobranza preventiva integrado en el ecosistema de **Lizzo** y **Lima Bikes** para **Millennium** (Hack[CIS] UNI 2026). Transforma la actividad diaria del vehículo y el historial de pagos en alertas tempranas y acuerdos preventivos antes de que el conductor caiga en atraso.
 
 ---
 
@@ -38,8 +38,13 @@ Evaluado sobre las últimas dos semanas observables (`994` cuotas y `232` atraso
 
 ## 3. Pautas de diseño, arquitectura y desarrollo
 
+* **Documentación estructurada (`docs/`):**
+  * [Guía de análisis interpretable](docs/01_ANALISIS_E_INTERPRETACION.md)
+  * [Impacto de negocio y presentación](docs/02_IMPACTO_NEGOCIO_Y_PRESENTACION.md)
+  * [Arquitectura y pautas de diseño](docs/03_ARQUITECTURA_Y_PAUTAS_DISENO.md)
+  * [Despliegue, seguridad e insumos manuales](docs/04_DESPLIEGUE_Y_OPERACION.md)
 * **Separación estricta de responsabilidades:**
-  * `analisis-data/`: fase exploratoria, pruebas de hipótesis, entrenamiento y reportes interpretables (ver [GUIA_ANALISIS_INTERPRETABLE.md](analisis-data/GUIA_ANALISIS_INTERPRETABLE.md)).
+  * `analisis-data/`: scripts modulares (`01` a `05`) y reportes temáticos (`resultados/01..06`).
   * `src/pipeline_ia/`: inferencia y exportación reproducible de entregables.
   * `src/motor_cobranza/`: reglas de cupo, diagnóstico operativo, máquina de estados y plantillas empáticas (`reglas_cobranza.json`).
   * `src/agente_compa/`: asistente conversacional y caja de herramientas con respaldo local automático.
